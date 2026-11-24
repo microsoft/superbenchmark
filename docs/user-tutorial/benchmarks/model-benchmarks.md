@@ -28,6 +28,9 @@ including the following categories:
   * shufflenet: shufflenet_v2_x0_5, shufflenet_v2_x1_0, shufflenet_v2_x1_5, shufflenet_v2_x2_0
   * squeezenet: squeezenet1_0, squeezenet1_1
   * others: alexnet, googlenet, inception_v3
+* SimpleNet: simplenet, the small CNN from the PyTorch CIFAR-10 tutorial (two convolution and three fully-connected
+  layers) on synthetic 3x32x32 images with 10 classes. It is lightweight enough for DDP smoke tests on CPU-only nodes,
+  e.g. with `no_gpu: yes` and `distributed_backend: gloo` in `torch.distributed` mode.
 
 For inference, supported percentiles include
 50<sup>th</sup>, 90<sup>th</sup>, 95<sup>th</sup>, 99<sup>th</sup>, and 99.9<sup>th</sup>.

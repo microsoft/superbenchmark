@@ -437,9 +437,13 @@ class PytorchBase(ModelBenchmark):
             True if optimizer instance is created successfully.
         """
         if self._args.distributed_impl == DistributedImpl.DDP:
-            self._model = torch.nn.parallel.DistributedDataParallel(
-                self._model, device_ids=[self._local_rank], output_device=self._local_rank
-            )
+            if self._gpu_available:
+                self._model = torch.nn.parallel.DistributedDataParallel(
+                    self._model, device_ids=[self._local_rank], output_device=self._local_rank
+                )
+            else:
+                # DDP rejects device_ids/output_device for CPU modules, e.g. CPU-only training over gloo.
+                self._model = torch.nn.parallel.DistributedDataParallel(self._model)
 
         if self._optimizer_type == Optimizer.SGD:
             self._optimizer = torch.optim.SGD(

@@ -219,12 +219,16 @@ class SuperBenchRunner():
                 benchmark_name, '', enable_nsys, enable_rocprof, trace_dir, rocprof_trace_dir
             )
 
+            # Use the backend configured in the benchmark parameters (e.g. gloo for CPU-only training),
+            # defaulting to nccl.
+            benchmark_params = self._sb_benchmarks.get(benchmark_name, {}).get('parameters', {})
+            distributed_backend = benchmark_params.get('distributed_backend', 'nccl')
             mode_command = (
                 f'{trace_prefix}'
                 f'torchrun'
                 f' --no_python --nproc_per_node={mode.proc_num} {torch_dist_params}{exec_command}'
                 f' superbench.benchmarks.{benchmark_name}.parameters.distributed_impl=ddp'
-                f' superbench.benchmarks.{benchmark_name}.parameters.distributed_backend=nccl'
+                f' superbench.benchmarks.{benchmark_name}.parameters.distributed_backend={distributed_backend}'
             )
         elif mode.name == 'mpi':
             trace_command = self.__build_trace_command(
