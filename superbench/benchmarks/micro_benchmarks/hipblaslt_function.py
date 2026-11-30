@@ -84,16 +84,16 @@ class HipBlasLtBenchmark(BlasLtBaseBenchmark):
     def _mxfp4_argument_error(self) -> Optional[str]:
         """Return the first MXFP4 argument error, or None for a supported case."""
         args = self._args
-        if args.initialization == 'maf2_0' and any(t != 'mxfp4' for t in args.in_types):
-            return 'Use a separate MXFP4 benchmark instance for maf2_0 initialization.'
+        if any(t != 'mxfp4' for t in args.in_types):
+            return 'MXFP4 and maf2_0 require a dedicated mxfp4 benchmark instance.'
         if (args.transA, args.transB) != ('T', 'N'):
             return 'MXFP4 currently requires --transA T --transB N.'
         if args.initialization not in ('hpl', 'trig_float', 'maf2_0'):
             return 'MXFP4 requires --initialization hpl, trig_float or maf2_0.'
         if args.num_warmup < 0 or args.num_steps < 1:
             return 'MXFP4 requires non-negative warmup and positive measurement iterations.'
-        for m, n, k, batch, precision in self._shapes_to_run:
-            if precision == 'mxfp4' and (batch != 0 or min(m, n, k) <= 0 or k % 32 != 0):
+        for m, n, k, batch, _ in self._shapes_to_run:
+            if batch != 0 or min(m, n, k) <= 0 or k % 32 != 0:
                 return 'MXFP4 requires --batch 0, positive dimensions, and K divisible by 32.'
         return None
 
