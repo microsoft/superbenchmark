@@ -64,11 +64,44 @@ Large scale matmul operation using `torch.matmul` with one GPU.
 
 Measure the GEMM performance of [`cublasLtMatmul`](https://docs.nvidia.com/cuda/cublas/#cublasltmatmul) or [`hipblasLt-bench`](https://github.com/ROCm/hipBLASLt/blob/develop/clients/benchmarks/README.md).
 
-The CUDA benchmark accepts FP64, FP32, FP16, BF16, FP8 E4M3/E5M2, FP4 E2M1, and INT8 inputs.
-FP4 requires CUDA 12.8 or later; an available cuBLASLt algorithm for each input type and
-GPU must still be confirmed at runtime. CUDA 13.4 builds the benchmark for SM 107.
-FP6 and block-scaled MXFP formats are not covered by this benchmark's current matrix
-initialization and cuBLASLt configuration.
+The CUDA benchmark accepts FP64, FP32, FP16, BF16, FP8 E4M3/E5M2, FP4 E2M1,
+explicit MXFP8 block-scaled modes, explicit NVFP4 block-scaled mode, and INT8 inputs. The
+supported `--in_types` names are `fp64`, `fp32`, `fp16`, `bf16`, `fp8e4m3`, `fp8e5m2`,
+`fp4e2m1`, `mxfp8_vec32_mn_k4_ue8m0`,
+`mxfp8_vec128_mn_k4_ue8m0`, `nvfp4_vec16_ue4m3`, and `int8`.
+
+FP4 and NVFP4 require CUDA 12.8 or later. The explicit MXFP8 `MN_K4_UE8M0` scale modes require
+cuBLASLt headers and runtime support for the corresponding matrix scale enum.
+MN_K4 input scale buffers pad both the M/N dimension
+and the K-scale count to multiples of four. An available cuBLASLt algorithm for each input type,
+scaling mode, and GPU must still be confirmed at runtime; unsupported combinations fail during the
+native benchmark rather than running a different datatype.
+
+INT8 input/output uses INT32 accumulation with FP32 alpha/beta scalars. Block-scaled FP8
+uses the implicit unit scalar D scale (a null D-scale pointer); its output block scales are
+specified separately through the D-out scale mode and pointer.
+
+By default, the benchmark stops at the first failed datatype/shape command. To probe multiple
+datatypes on a new GPU or CUDA version, add `tolerant_fail: true` under the benchmark's
+`parameters` in the YAML configuration (or pass `--tolerant_fail` on the command line):
+
+```yaml
+cublaslt-gemm:
+  parameters:
+    tolerant_fail: true
+    in_types: [fp16, mxfp8_vec32_mn_k4_ue8m0, nvfp4_vec16_ue4m3, int8]
+    shapes: ["4096,4096,4096"]
+```
+
+With failure tolerance enabled, all datatype/shape commands are attempted and successful results
+are retained, but failed commands are still logged and the benchmark return code remains nonzero.
+This option does not make unsupported configurations supported or substitute another algorithm
+or datatype. For a fully successful benchmark, remove the configurations that fail on the target
+GPU and library combination.
+
+For quick execution checks, set `num_warmup: 1` and `num_steps: 5` under `parameters`.
+These shorter runs are useful for diagnosing support and configuration errors, not stable
+performance measurements.
 
 #### Metrics
 
@@ -335,6 +368,23 @@ make NATIVE NATIVE_ARRAY_SIZE=400000000
 cp streamNative ${SB_MICRO_PATH}/bin/
 ```
 
+#### Core selection
+
+The `cores` parameter accepts either the existing space-separated core list (for example, `cores: 88 90 92`)
+or a single compact `start,end,step` range:
+
+```yaml
+parameters:
+  cpu_arch: native
+  numa_mem_nodes: 1
+  cores: 88,151,1
+```
+
+The end is inclusive when reached by the step: `88,151,1` selects cores 88 through 151 (64 threads),
+while `88,151,2` selects 88, 90, 92, ..., 150 (32 threads).
+Ranges require nonnegative core IDs, `start <= end`, and a positive step. Do not mix a range with explicit core IDs.
+The same syntax works on the command line: `--cores 88,151,1`. The default core configuration is unchanged.
+
 #### Metrics
 
 | Name                                                     | Unit             | Description                                                    |
@@ -408,22 +458,44 @@ For measurements of peer-to-peer communication performance between AMD GPUs, GPU
 
 #### Introduction
 
-Measure the memory bandwidth of GPU using the STREAM benchmark. The benchmark tests various memory operations including copy, scale, add, and triad for double and float datatypes.
+Measures Copy, Scale, Add, and Triad memory bandwidth for one `data_type` (`float` or `double`, default `double`). Use a separate benchmark entry for each data type.
 
-__Note__: When `--check_data` is enabled, each process allocates 6× `--size` bytes of host memory (data\_buf + check\_buf + 4 validation buffers, e.g. 24 GiB with the default 4 GiB `--size`). Under `default_local_mode` with 8 GPUs this totals ~192 GiB of host RAM. Recommend using a small `--size` such as `1048576` (1 MiB) when `--check_data` is enabled.
+By default, each operation sweeps block sizes (128, 256, 512, 1024) and unroll factors (1, 2, 3, 4, 6, 8) and reports the best result. `kernel_configs` sets `block_size` and `unroll` per operation as inline JSON; unlisted operations still sweep. `size` is bytes per array. If omitted, the binary uses min(8 GiB, 90% of free GPU memory / 3), aligned down to 2 MiB, and prints the chosen value as `Auto buffer size(bytes)`; set `size` explicitly to compare results across GPUs with different memory capacity. `check_data` validates output outside timing and needs 6x `size` in host memory, so use small size like 1048576.
+
+Native sweep:
+
+```yaml
+gpu-stream:fp64:
+  <<: *default_local_mode
+  parameters:
+    data_type: double
+```
+
+Fixed launch configuration:
+
+```yaml
+gpu-stream:fp64:
+  <<: *default_local_mode
+  parameters:
+    data_type: double
+    size: 4294967296
+    kernel_configs: >-
+      '{
+        "STREAM_COPY_double":  {"block_size": 256, "unroll": 2},
+        "STREAM_SCALE_double": {"block_size": 256, "unroll": 2},
+        "STREAM_ADD_double":   {"block_size": 256, "unroll": 2},
+        "STREAM_TRIAD_double": {"block_size": 256, "unroll": 2}
+      }'
+```
 
 #### Metrics
 
-| Metric Name                                                | Unit             | Description                                                                                                                             |
-|------------------------------------------------------------|------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
-| STREAM\_COPY\_(double\|float)\_buffer\_[0-9]+\_block\_[0-9]+\_bw  | bandwidth (GB/s) | The memory bandwidth of the GPU for the copy operation with the selected data type (double for fp64, float for fp32), for the specified buffer size and block size.                         |
-| STREAM\_SCALE\_(double\|float)\_buffer\_[0-9]+\_block\_[0-9]+\_bw | bandwidth (GB/s) | The memory bandwidth of the GPU for the scale operation with the selected data type (double for fp64, float for fp32), for the specified buffer size and block size.                         |
-| STREAM\_ADD\_(double\|float)\_buffer\_[0-9]+\_block\_[0-9]+\_bw   | bandwidth (GB/s) | The memory bandwidth of the GPU for the add operation with the selected data type (double for fp64, float for fp32), for the specified buffer size and block size.                         |
-| STREAM\_TRIAD\_(double\|float)\_buffer\_[0-9]+\_block\_[0-9]+\_bw | bandwidth (GB/s) | The memory bandwidth of the GPU for the triad operation with the selected data type (double for fp64, float for fp32), for the specified buffer size and block size.                         |
-| STREAM\_COPY\_(double\|float)\_buffer\_[0-9]+\_block\_[0-9]+\_ratio  | Efficiency (%) | The memory bandwidth efficiency of the GPU for the copy operation with the selected data type (double for fp64, float for fp32), for the specified buffer size and block size.                         |
-| STREAM\_SCALE\_(double\|float)\_buffer\_[0-9]+\_block\_[0-9]+\_ratio | Efficiency (%) | The memory bandwidth efficiency of the GPU for the scale operation with the selected data type (double for fp64, float for fp32), for the specified buffer size and block size.                         |
-| STREAM\_ADD\_(double\|float)\_buffer\_[0-9]+\_block\_[0-9]+\_ratio   | Efficiency (%) | The memory bandwidth efficiency of the GPU for the add operation with the selected data type (double for fp64, float for fp32), for the specified buffer size and block size.                         |
-| STREAM\_TRIAD\_(double\|float)\_buffer\_[0-9]+\_block\_[0-9]+\_ratio | Efficiency (%) | The memory bandwidth efficiency of the GPU for the triad operation with the selected data type (double for fp64, float for fp32), for the specified buffer size and block size.                         |
+| Metric Name | Unit | Description |
+|-------------|------|-------------|
+| STREAM\_(COPY\|SCALE\|ADD\|TRIAD)\_(double\|float)\_bw | GB/s | Bandwidth with the configured launch, or the best bandwidth from the sweep. |
+| STREAM\_(COPY\|SCALE\|ADD\|TRIAD)\_(double\|float)\_ratio | % | Bandwidth as a percentage of theoretical peak; -1 if peak is unavailable. |
+
+For example: `gpu-stream:fp64/STREAM_ADD_double_bw`. Selected launch parameters stay in raw output.
 
 ### `ib-loopback`
 
@@ -554,6 +626,17 @@ with topology distance of 2, 4, 6, respectively.
 Measures bandwidth and latency for various memcpy patterns across different links using copy engine or kernel copy methods,
 performed by [nvbandwidth](https://github.com/NVIDIA/nvbandwidth)
 
+CUDA >=13.5 images use nvbandwidth v0.11.0. Bidirectional device-to-device tests retain the
+unsuffixed metrics below as aliases for the first matrix, and additionally report
+`<testcase>_read1_*`, `_read2_*`, `_write1_*`, `_write2_*` and `_total_*` metrics as applicable,
+including each matrix's `sum_bw`. GPU-local matrices report `<testcase>_gpu[0-9]_bw` without
+an artificial CPU axis. Bandwidth remains in GB/s and latency remains in ns.
+
+In v0.11.0, `device_local_copy_*` bandwidth counts both reads and writes (`2 * size`).
+These values are not directly comparable to older one-way-byte-count baselines.
+SuperBench's default buffer size remains 64 MiB, and the four custom batch cases still
+copy equal-sized buffers concurrently on all GPUs and report each GPU separately.
+
 #### Metrics
 
 | Metrics                                                 | Unit                   | Description                                                                                                                                                                |
@@ -618,10 +701,12 @@ performed by [nvbandwidth](https://github.com/NVIDIA/nvbandwidth)
 | one_to_all_write_sm_sum_bw                         | GB/s                | Sum of the output matrix                                           |
 | one_to_all_read_sm_gpu[0-9]_gpu[0-9]_bw            | GB/s                | Measures the total bandwidth of copies from a single device to all accessible peers, for each device. Bandwidth is reported as the total inbound bandwidth for each device. Read tests launch a copy from the peer device to the target using the target's context. |
 | one_to_all_read_sm_sum_bw                          | GB/s                | Sum of the output matrix                                           |
-| host_device_latency_sm_cpu[0-9]_gpu[0-9]_lat       | µs                  | Host - device SM copy latency using a ptr chase kernel            |
-| host_device_latency_sm_sum_lat                     | µs                  | Sum of the output matrix                                           |
-| device_to_device_latency_sm_gpu[0-9]_gpu[0-9]_lat  | µs                  | Measures latency of a pointer dereference operation between each pair of accessible peers. Memory is allocated on a GPU and is accessed by the peer GPU to determine latency. |
-| device_to_device_latency_sm_sum_lat                | µs                  | Sum of the output matrix                                           |
+| host_device_latency_sm_cpu[0-9]_gpu[0-9]_lat       | ns                  | Host - device SM copy latency using a ptr chase kernel            |
+| host_device_latency_sm_sum_lat                     | ns                  | Sum of the output matrix                                           |
+| device_to_device_latency_sm_gpu[0-9]_gpu[0-9]_lat  | ns                  | Measures latency of a pointer dereference operation between each pair of accessible peers. Memory is allocated on a GPU and is accessed by the peer GPU to determine latency. |
+| device_to_device_latency_sm_sum_lat                | ns                  | Sum of the output matrix                                           |
+| device_to_device_latency_counted_gpu[0-9]_gpu[0-9]_lat | ns              | nvbandwidth v0.11.0 counted-write device-to-device latency between each pair of accessible peers (UBLKCP, or fabric logical endpoint on systems that use it). |
+| device_to_device_latency_counted_sum_lat           | ns                  | Sum of the output matrix                                           |
 
 
 ## Computation-communication Benchmarks

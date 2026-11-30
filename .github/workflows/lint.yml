@@ -6,6 +6,10 @@ on:
     - main
     - release/*
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('{0}-{1}', github.event_name, github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   spelling:
     name: Spelling check
@@ -21,7 +25,7 @@ jobs:
       run: misspell -error .
   cpp:
     name: CPP code lint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
     - name: Install clang-format-14
       run: |
