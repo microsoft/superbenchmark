@@ -220,9 +220,10 @@ class SuperBenchRunner():
             )
 
             # Use the backend configured in the benchmark parameters (e.g. gloo for CPU-only training),
-            # defaulting to nccl.
-            benchmark_params = self._sb_benchmarks.get(benchmark_name, {}).get('parameters', {})
-            distributed_backend = benchmark_params.get('distributed_backend', 'nccl')
+            # defaulting to nccl. Null parameters or a null backend also fall back to nccl, as the executor skips
+            # null values.
+            benchmark_params = (self._sb_benchmarks.get(benchmark_name) or {}).get('parameters') or {}
+            distributed_backend = benchmark_params.get('distributed_backend') or 'nccl'
             mode_command = (
                 f'{trace_prefix}'
                 f'torchrun'

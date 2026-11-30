@@ -514,10 +514,24 @@ class RunnerTestCase(unittest.TestCase):
                         'batch_size': 32
                     }
                 },
+                'null_params_bench': {
+                    'parameters': None
+                },
+                'null_backend_bench': {
+                    'parameters': {
+                        'distributed_backend': None
+                    }
+                },
             }
         )
         mode = OmegaConf.create({'name': 'torch.distributed', 'proc_num': 1, 'node_num': 'all'})
-        for benchmark_name, backend in [('cpu_bench', 'gloo'), ('gpu_bench', 'nccl'), ('missing_bench', 'nccl')]:
+        for benchmark_name, backend in [
+            ('cpu_bench', 'gloo'),
+            ('gpu_bench', 'nccl'),
+            ('missing_bench', 'nccl'),
+            ('null_params_bench', 'nccl'),
+            ('null_backend_bench', 'nccl'),
+        ]:
             with self.subTest(benchmark_name=benchmark_name):
                 self.assertEqual(
                     self.runner._SuperBenchRunner__get_mode_command(benchmark_name, mode), (
