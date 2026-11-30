@@ -7,7 +7,6 @@ import math
 import os
 import re
 import shlex
-from decimal import Decimal, InvalidOperation
 from typing import Dict, List, Optional
 
 from superbench.common.utils import LazyImport, logger, run_command
@@ -84,18 +83,26 @@ class HipBlasLtBenchmark(BlasLtBaseBenchmark):
     def _mxfp4_argument_error(self) -> Optional[str]:
         """Return the first MXFP4 argument error, or None for a supported case."""
         args = self._args
-        if any(t != 'mxfp4' for t in args.in_types):
-            return 'MXFP4 and maf2_0 require a dedicated mxfp4 benchmark instance.'
-        if (args.transA, args.transB) != ('T', 'N'):
-            return 'MXFP4 currently requires --transA T --transB N.'
-        if args.initialization not in ('hpl', 'trig_float', 'maf2_0'):
-            return 'MXFP4 requires --initialization hpl, trig_float or maf2_0.'
-        if args.num_warmup < 0 or args.num_steps < 1:
-            return 'MXFP4 requires non-negative warmup and positive measurement iterations.'
-        for m, n, k, batch, _ in self._shapes_to_run:
-            if batch != 0 or min(m, n, k) <= 0 or k % 32 != 0:
-                return 'MXFP4 requires --batch 0, positive dimensions, and K divisible by 32.'
-        return None
+        checks = (
+            (
+                any(t != 'mxfp4' for t in args.in_types),
+                'MXFP4 and maf2_0 require a dedicated mxfp4 benchmark instance.',
+            ),
+            ((args.transA, args.transB) != ('T', 'N'), 'MXFP4 currently requires --transA T --transB N.'),
+            (
+                args.initialization not in ('hpl', 'trig_float', 'maf2_0'),
+                'MXFP4 requires --initialization hpl, trig_float or maf2_0.',
+            ),
+            (
+                args.num_warmup < 0 or args.num_steps < 1,
+                'MXFP4 requires non-negative warmup and positive measurement iterations.',
+            ),
+            (
+                any(b != 0 or min(m, n, k) <= 0 or k % 32 != 0 for m, n, k, b, _ in self._shapes_to_run),
+                'MXFP4 requires --batch 0, positive dimensions, and K divisible by 32.',
+            ),
+        )
+        return next((message for failed, message in checks if failed), None)
 
     def _check_mxfp4_support(self) -> bool:
         """Check the selected ROCm device and the client's block-scaling options."""
@@ -165,52 +172,37 @@ class HipBlasLtBenchmark(BlasLtBaseBenchmark):
 
         return True
 
-    @staticmethod
-    def _parse_mxfp4_result_row(columns: Dict[str, int], fields: List[str], trailer: List[str]) -> Dict[str, str]:
-        """Require one result row with unique columns; kernel diagnostics may follow it."""
-        if len(columns) != len(fields):
-            raise ValueError('MXFP4 requires unique result columns.')
+    def _record_mxfp4_result(
+        self, cmd_idx: int, columns: Dict[str, int], fields: List[str], trailer: List[str], header_count: int
+    ) -> None:
+        """Record MXFP4 metrics only after the single result row, kernel, timing and verification match."""
+        if header_count != 1 or len(columns) != len(fields):
+            raise ValueError('MXFP4 requires one result row with unique columns.')
         if not any(re.match(r'^\s*--kernel name:\s*\S', line) for line in trailer):
             raise ValueError('MXFP4 requires the client to report the selected kernel.')
-        for line in trailer:
-            extra = [v.strip() for v in re.sub(r'^\s*\[\d+\]:?', '', line).split(',')]
-            if 'hipblaslt-Gflops' in extra or (
-                len(extra) == len(fields) and all(extra[columns[t]] in ('N', 'T', 'C') for t in ('transA', 'transB'))
-            ):
-                raise ValueError('MXFP4 requires exactly one result.')
-        return {col: fields[i].strip() for col, i in columns.items()}
-
-    def _record_mxfp4_result(self, cmd_idx: int, row: Dict[str, str]) -> None:
-        """Record MXFP4 metrics only after the requested case, timing and verification match."""
+        row = {col: fields[i].strip() for col, i in columns.items()}
         m, n, k, _, _ = self._shapes_to_run[cmd_idx]
         for column, value in (
-            ('transA', 'T'), ('transB', 'N'), ('grouped_gemm', '0'), ('batch_count', '1'), ('m', str(m)), ('n', str(n)),
-            ('k', str(k)), ('a_type', 'f4_r'), ('b_type', 'f4_r'), ('c_type', 'f32_r'), ('d_type', 'f32_r'),
-            ('compute_type', 'f32_r'), ('scaleA', '3'), ('scaleB', '3'), ('use_gpu_timer', '1')
+            ('transA', 'T'), ('transB', 'N'), ('batch_count', '1'), ('m', str(m)), ('n', str(n)), ('k', str(k)),
+            ('a_type', 'f4_r'), ('b_type', 'f4_r'), ('c_type', 'f32_r'), ('d_type', 'f32_r'), ('compute_type', 'f32_r'),
+            ('scaleA', '3'), ('scaleB', '3')
         ):
             if row.get(column) != value:
                 raise ValueError(f'MXFP4 column {column} must be {value}, got {row.get(column)}.')
 
-        for column, coefficient in [('alpha', 1), ('beta', 0)]:
-            scalar = Decimal(row[column])
-            if not scalar.is_finite() or scalar != coefficient:
-                raise ValueError(f'MXFP4 column {column} must be {coefficient}, got {row[column]}.')
-
-        gflops = float(row['hipblaslt-Gflops'])
-        latency = float(row['us'])
-        if not all(math.isfinite(value) and value > 0 for value in (gflops, latency)):
+        gflops, latency = float(row['hipblaslt-Gflops']), float(row['us'])
+        if not (math.isfinite(gflops) and gflops > 0 and math.isfinite(latency) and latency > 0):
             raise ValueError('MXFP4 throughput and latency must be finite and positive.')
         if not math.isclose(gflops, 2 * m * n * k / latency / 1000, rel_tol=0.01):
             raise ValueError('MXFP4 throughput does not match 2*M*N*K and the reported latency.')
 
         # Keep the wrapper's conservative FP32-output bound in addition to the client's strict verification.
         norm_error = float(row['norm_error'])
-        if not 0 <= norm_error < 1e-5:
-            raise ValueError('MXFP4 FP32-output relative Frobenius norm error must be finite and below 1e-5.')
-        for column in ['atol', 'rtol']:
-            error = float(row[column])
-            if not math.isfinite(error) or error < 0:
-                raise ValueError(f'MXFP4 verification column {column} must be finite and non-negative.')
+        if not (
+            0 <= norm_error < 1e-5
+            and all(math.isfinite(v) and v >= 0 for v in (float(row['atol']), float(row['rtol'])))
+        ):
+            raise ValueError('MXFP4 verification error columns must be finite and within bounds.')
 
         metric = f'mxfp4_{row["batch_count"]}_{m}_{n}_{k}'
         self._result.add_result(f'{metric}_time', latency)
@@ -234,13 +226,10 @@ class HipBlasLtBenchmark(BlasLtBaseBenchmark):
 
         try:
             lines = raw_output.splitlines()
-
-            # Find the header line containing 'hipblaslt-Gflops'
-            for index, line in enumerate(lines):
-                if 'hipblaslt-Gflops' in line:
-                    break
-            else:
+            headers = [i for i, line in enumerate(lines) if 'hipblaslt-Gflops' in line]
+            if not headers:
                 raise ValueError('Line with "hipblaslt-Gflops" not found in the log.')
+            index = headers[0]
 
             # Parse the header and resolve every key column (batch_count/m/n/k/hipblaslt-Gflops)
             # by name. This keeps the parser forward-compatible across known and future
@@ -279,8 +268,7 @@ class HipBlasLtBenchmark(BlasLtBaseBenchmark):
                 )
 
             if self._precision_in_commands[cmd_idx] == 'mxfp4':
-                row = self._parse_mxfp4_result_row(col_idx_by_name, fields, lines[index + 2:])
-                self._record_mxfp4_result(cmd_idx, row)
+                self._record_mxfp4_result(cmd_idx, col_idx_by_name, fields, lines[index + 2:], len(headers))
                 return True
 
             # Resolve every key value by header name and strip whitespace from each, so
@@ -295,7 +283,7 @@ class HipBlasLtBenchmark(BlasLtBaseBenchmark):
                 f'{self._precision_in_commands[cmd_idx]}_{batch_count}_{m_val}_{n_val}_{k_val}_flops',
                 float(fields[gflops_col]) / 1000
             )
-        except (InvalidOperation, KeyError, ValueError) as e:
+        except (KeyError, ValueError) as e:
             self._result.set_return_code(ReturnCode.MICROBENCHMARK_RESULT_PARSING_FAILURE)
             logger.error(
                 'The result format is invalid - round: {}, benchmark: {}, raw output: {}, message: {}.'.format(

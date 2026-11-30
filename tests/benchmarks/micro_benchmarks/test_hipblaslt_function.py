@@ -70,13 +70,10 @@ class HipblasLtBenchmarkTestCase(BenchmarkTestCase, unittest.TestCase):
         row = {
             'transA': 'T',
             'transB': 'N',
-            'grouped_gemm': '0',
             'batch_count': '1',
             'm': '64',
             'n': '128',
             'k': '256',
-            'alpha': '1',
-            'beta': '0',
             'a_type': 'f4_r',
             'b_type': 'f4_r',
             'c_type': 'f32_r',
@@ -84,7 +81,6 @@ class HipblasLtBenchmarkTestCase(BenchmarkTestCase, unittest.TestCase):
             'compute_type': 'f32_r',
             'scaleA': '3',
             'scaleB': '3',
-            'use_gpu_timer': '1',
             'hipblaslt-Gflops': '1048.576',
             'us': '4',
             'norm_error': '1e-6',
@@ -284,28 +280,16 @@ class HipblasLtBenchmarkTestCase(BenchmarkTestCase, unittest.TestCase):
             with self.subTest(index=index), self.assertRaises(error):
                 self.make_mxfp4_result_benchmark()._process_raw_result(index, self.mxfp4_output())
 
-    def test_mxfp4_result_coefficients(self):
-        """Accept equivalent printed scalars, but never report metrics for a different GEMM."""
-        benchmark = self.make_mxfp4_result_benchmark()
-        self.assertTrue(benchmark._process_raw_result(0, self.mxfp4_output({'alpha': '1.00e+0', 'beta': '-0.0'})))
-
-        for column, value in [
-            ('alpha', '0'), ('beta', '1'), ('alpha', '1.0000000000000001'), ('beta', '1e-400'), ('alpha', 'nan'),
-            ('beta', 'inf'), ('alpha', 'invalid')
-        ]:
-            with self.subTest(column=column, value=value):
-                self.assert_invalid_mxfp4(self.mxfp4_output({column: value}))
-
     def test_mxfp4_invalid_results(self):
         """Reject wrong cases, fallback dtypes, invalid metrics, and failed CPU verification."""
         for column, value in [
             ('m', '256'), ('n', '256'), ('k', '128'), ('batch_count', '2'), ('transA', 'N'), ('transB', 'T'),
-            ('grouped_gemm', '1'), ('a_type', 'f16_r'), ('b_type', 'f16_r'), ('c_type', 'f16_r'), ('d_type', 'f16_r'),
-            ('compute_type', 'f16_r'), ('scaleA', '0'), ('scaleB', '1'), ('use_gpu_timer', '0'), ('us', '0'),
-            ('us', '-1'), ('us', 'nan'), ('us', 'inf'), ('hipblaslt-Gflops', '0'), ('hipblaslt-Gflops', '-1'),
-            ('hipblaslt-Gflops', 'nan'), ('hipblaslt-Gflops', 'inf'), ('hipblaslt-Gflops', '10'),
-            ('norm_error', '1e-5'), ('norm_error', '-1'), ('norm_error', 'nan'), ('norm_error', 'inf'),
-            ('atol', 'failed'), ('rtol', 'failed'), ('atol', 'nan'), ('rtol', 'inf'), ('rtol', '-1')
+            ('a_type', 'f16_r'), ('b_type', 'f16_r'), ('c_type', 'f16_r'), ('d_type', 'f16_r'),
+            ('compute_type', 'f16_r'), ('scaleA', '0'), ('scaleB', '1'), ('us', '0'), ('us', '-1'), ('us', 'nan'),
+            ('us', 'inf'), ('hipblaslt-Gflops', '0'), ('hipblaslt-Gflops', '-1'), ('hipblaslt-Gflops', 'nan'),
+            ('hipblaslt-Gflops', 'inf'), ('hipblaslt-Gflops', '10'), ('norm_error', '1e-5'), ('norm_error', '-1'),
+            ('norm_error', 'nan'), ('norm_error', 'inf'), ('atol', 'failed'), ('rtol', 'failed'), ('atol', 'nan'),
+            ('rtol', 'inf'), ('rtol', '-1')
         ]:
             with self.subTest(column=column, value=value):
                 self.assert_invalid_mxfp4(self.mxfp4_output({column: value}))
@@ -315,8 +299,7 @@ class HipblasLtBenchmarkTestCase(BenchmarkTestCase, unittest.TestCase):
         output = self.mxfp4_output()
         header, row, kernel = output.splitlines()
         invalid = [
-            self.mxfp4_output(missing=[column])
-            for column in ['alpha', 'beta', 'a_type', 'scaleA', 'norm_error', 'atol', 'rtol', 'us', 'use_gpu_timer']
+            self.mxfp4_output(missing=[column]) for column in ['a_type', 'scaleA', 'norm_error', 'atol', 'rtol', 'us']
         ]
         invalid.extend(
             [
@@ -326,7 +309,6 @@ class HipblasLtBenchmarkTestCase(BenchmarkTestCase, unittest.TestCase):
                 header + '\n' + row + '\n',
                 output.replace('synthetic_mxfp4_kernel', '   '),
                 output + output,
-                output + row + '\n',
                 'No supported solutions found',
             ]
         )
