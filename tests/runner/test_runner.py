@@ -499,6 +499,53 @@ class RunnerTestCase(unittest.TestCase):
                     ), test_case['expected']
                 )
 
+    def test_get_mode_command_torch_distributed_backend(self):
+        """Test __get_mode_command honors distributed_backend from benchmark parameters."""
+        self.runner._sb_benchmarks = OmegaConf.create(
+            {
+                'cpu_bench': {
+                    'parameters': {
+                        'distributed_backend': 'gloo',
+                        'no_gpu': True
+                    }
+                },
+                'gpu_bench': {
+                    'parameters': {
+                        'batch_size': 32
+                    }
+                },
+                'null_params_bench': {
+                    'parameters': None
+                },
+                'null_backend_bench': {
+                    'parameters': {
+                        'distributed_backend': None
+                    }
+                },
+            }
+        )
+        mode = OmegaConf.create({'name': 'torch.distributed', 'proc_num': 1, 'node_num': 'all'})
+        for benchmark_name, backend in [
+            ('cpu_bench', 'gloo'),
+            ('gpu_bench', 'nccl'),
+            ('missing_bench', 'nccl'),
+            ('null_params_bench', 'nccl'),
+            ('null_backend_bench', 'nccl'),
+        ]:
+            with self.subTest(benchmark_name=benchmark_name):
+                self.assertEqual(
+                    self.runner._SuperBenchRunner__get_mode_command(benchmark_name, mode), (
+                        'torchrun '
+                        '--no_python --nproc_per_node=1 '
+                        '--nnodes=$NNODES --node_rank=$NODE_RANK '
+                        '--master_addr=$MASTER_ADDR --master_port=$MASTER_PORT '
+                        f'sb exec --output-dir {self.sb_output_dir} -c sb.config.yaml '
+                        f'-C superbench.enable={benchmark_name} '
+                        f'superbench.benchmarks.{benchmark_name}.parameters.distributed_impl=ddp '
+                        f'superbench.benchmarks.{benchmark_name}.parameters.distributed_backend={backend}'
+                    )
+                )
+
     def test_run_proc_timeout(self):
         """Test run_proc_ timeout."""
         self.runner._sb_benchmarks = {
