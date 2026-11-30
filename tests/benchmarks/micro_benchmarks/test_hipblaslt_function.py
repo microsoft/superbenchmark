@@ -191,6 +191,7 @@ class HipblasLtBenchmarkTestCase(BenchmarkTestCase, unittest.TestCase):
             valid.replace('--initialization maf2_0', '--initialization rand_int'),
             valid.replace('--in_types mxfp4', '--in_types fp16'),
             valid.replace('--in_types mxfp4', '--in_types mxfp4 fp16'),
+            valid.replace('--in_types mxfp4', '--in_types fp16 mxfp4').replace('maf2_0', 'hpl') + ' --tolerant_fail',
             valid.replace('64,128,256', '64,128,257'),
             valid.replace('64,128,256', '0,128,256'),
             valid + ' --batch 1',
