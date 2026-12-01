@@ -5,6 +5,14 @@ trigger:
   - main
   - release/*
 
+pr:
+  autoCancel: true
+  drafts: false
+  branches:
+    include:
+      - main
+      - release/*
+
 pool:
   name: SuperBench CI
   demands: cuda-agent
@@ -12,13 +20,15 @@ pool:
 
 container:
   image: nvcr.io/nvidia/pytorch:24.03-py3
-  options: '--name cuda-ci -v /var/run/docker.sock:/var/run/docker.sock -v /usr/bin/docker:/usr/bin/docker:ro'
+  mapDockerSocket: true
+  options: '--name cuda-ci -v /usr/bin/docker:/usr/bin/docker:ro'
 
 steps:
   - script: |
       echo "##vso[task.prependpath]$HOME/.local/bin"
     displayName: Export path
   - script: |
+      set -e
       docker exec -t -u root -e DEBIAN_FRONTEND=noninteractive cuda-ci bash -c \
         "apt-get update -y -q && \
         yes '' | apt-get install -y -q sudo && \
@@ -26,8 +36,11 @@ steps:
         ffmpeg libavcodec-dev libavformat-dev libavutil-dev libboost-program-options-dev libswresample-dev"
       python3 -m pip install --upgrade setuptools==65.7
       python3 -m pip install .[test,nvworker]
-      make postinstall
     displayName: Install dependencies
+  - script: |
+      make postinstall
+    displayName: Install Ansible collections
+    retryCountOnTaskFailure: 2
   - script: |
       python3 setup.py lint
     displayName: Run code lint
