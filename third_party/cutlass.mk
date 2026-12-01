@@ -136,7 +136,7 @@ cutlass_build = cmake -DCMAKE_INSTALL_BINDIR=$(3)/bin \
 # cuda_cutlass target
 # ---------------------------------------------------------------------------
 # Each CUDA version tier selects:
-#   CUTLASS_TAG     — git tag to clone
+#   CUTLASS_TAG     — git tag to clone; must have an entry in CUTLASS_COMMIT_<tag>
 #   CUTLASS_ARCHS   — semicolon-separated NVCC arch list
 #   CUTLASS_KERNS   — comma-separated kernel filter patterns
 #   CUTLASS_PATCHES — optional post-clone fixups (sed commands, etc.)
@@ -145,6 +145,12 @@ cutlass_build = cmake -DCMAKE_INSTALL_BINDIR=$(3)/bin \
 #
 # After the version-specific block, a shared section clones, patches,
 # configures, builds, and installs.
+
+# Expected commit of each CUTLASS tag; the clone fails if a tag has moved.
+CUTLASS_COMMIT_v2.4.0 := ccb697bac77fcc898e9c897b2c90aa5b60ac72fb
+CUTLASS_COMMIT_v3.9.2 := ad7b2f5e84fcfa124cb02b91d5bd26d238c0459e
+CUTLASS_COMMIT_v4.3.5 := 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b
+CUTLASS_COMMIT_v4.8.1 := 2c85f497547eb441f0fe80bfb0fb2e6f9add1719
 
 .PHONY: cuda_cutlass
 
@@ -252,7 +258,9 @@ endif
 	# R_AARCH64_PREL32 ±2 GB limit on aarch64.  Unwind table suppression
 	# further reduces .eh_frame pressure.
 	if [ -d cutlass ]; then rm -rf cutlass; fi
-	git clone --branch $(CUTLASS_TAG) --depth 1 https://github.com/NVIDIA/cutlass.git
+	git clone --branch $(CUTLASS_TAG) --depth 1 https://github.com/NVIDIA/cutlass.git && \
+		test -n "$(CUTLASS_COMMIT_$(CUTLASS_TAG))" && \
+		test "$$(git -C cutlass rev-parse HEAD)" = "$(CUTLASS_COMMIT_$(CUTLASS_TAG))"
 	$(CUTLASS_PATCHES)
 	$(call cutlass_build,$(CUTLASS_ARCHS),$(CUTLASS_KERNS),$(SB_MICRO_PATH),./cutlass/build)
 	$(if $(CUTLASS_SM107_KERNS),$(call cutlass_build,"107a",$(CUTLASS_SM107_KERNS),$(CUTLASS_SM107_PREFIX),./cutlass/build_sm107))

@@ -219,12 +219,14 @@ class NvidiaDeviceManager(DeviceManager):
             cap (float): the compute capability of device, None means failed to get the data.
         """
         try:
-            output = subprocess.run([sys.executable, '-c', _CUDA_DEVICE_0_CAPABILITY_SCRIPT],
-                                    stdout=subprocess.PIPE,
-                                    stderr=subprocess.PIPE,
-                                    universal_newlines=True,
-                                    timeout=60,
-                                    check=True).stdout.split()
+            output = subprocess.run(
+                [sys.executable, '-c', _CUDA_DEVICE_0_CAPABILITY_SCRIPT],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                universal_newlines=True,
+                timeout=60,
+                check=True
+            ).stdout.split()
             major, minor = int(output[0]), int(output[1])
         except subprocess.CalledProcessError as err:
             logger.warning('Get visible device compute capability failed: {}'.format(err.stderr.strip()))
