@@ -302,8 +302,21 @@ endif
 
 # Build nvbandwidth.
 nvbandwidth: sb_micro_path
+ifeq ($(shell printf '%s\n' "13.5" "$(CUDA_VER)" | sort -V | head -n1),13.5)
+	if [ -d nvbandwidth ]; then rm -rf nvbandwidth; fi
+	git clone --branch v0.11.0 --depth 1 https://github.com/NVIDIA/nvbandwidth.git && \
+		test "$$(git -C nvbandwidth rev-parse HEAD)" = "201eaf7f25eda954d08a7c4fed9d8325e3c32ddf"
+	cd ./nvbandwidth && \
+		git apply ../nvbandwidth-0.11.0.patch && \
+		cp ../nvbandwidth_testcases_0.11.0.h ./testcases_patched.h && \
+		cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMULTINODE=OFF \
+			-DCMAKE_CUDA_ARCHITECTURES="100;103;107" && \
+		cmake --build build --parallel $(NUM_MAKE_JOBS)
+	cp -v ./nvbandwidth/build/nvbandwidth $(SB_MICRO_PATH)/bin
+else
 	cd ./nvbandwidth && git apply ../nvbandwidth.patch && cp ../nvbandwidth_testcases_patched.h ./testcases_patched.h && cmake . && make && cd ..
 	cp -v ./nvbandwidth/nvbandwidth $(SB_MICRO_PATH)/bin
+endif
 
 # Build nvbench
 cuda_nvbench: sb_micro_path
