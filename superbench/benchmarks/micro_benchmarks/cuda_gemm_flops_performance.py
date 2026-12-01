@@ -3,6 +3,7 @@
 
 """Module of the FLOPs performance benchmarks."""
 
+import fnmatch
 import os
 import re
 
@@ -101,6 +102,8 @@ class CudaGemmFlopsBenchmark(GemmFlopsBenchmark):
         # Compute capabilities whose CUTLASS build lives in its own SB_MICRO_PATH subfolder.
         self.__cutlass_subdir = {10.7: 'cutlass_sm107'}
         self.__capability = None
+        # Install prefix of the selected cutlass_profiler, i.e. the parent of its real bin folder.
+        self.__install_prefix = None
         # '<OperationKind>,<kernel name prefix>' of CSV rows to parse: legacy SM70/SM80, SM90, SM100, SM103, SM107.
         # Block-scaled kernels report OperationKind 'gemm' (substring matching also accepts 'block_scaled_gemm').
         self.__parse_logline = [
@@ -128,8 +131,8 @@ class CudaGemmFlopsBenchmark(GemmFlopsBenchmark):
         Return:
             True if _preprocess() succeed.
         """
-        # Reset kernels according to compute capability.
-        capability = dm.device_manager.get_device_compute_capability()
+        # Reset kernels according to the compute capability of the GPU visible to this process.
+        capability = dm.device_manager.get_visible_device_compute_capability()
         if capability not in self.__kernel_map:
             # After preprocess() self._result.return_code can be generated
             super()._preprocess()
@@ -146,6 +149,9 @@ class CudaGemmFlopsBenchmark(GemmFlopsBenchmark):
         # 'support_precisions' are precise only after getting capability,
         #  and then using super.preprocess() to check if the precision in arguments are supported to run
         if not super()._preprocess():
+            return False
+
+        if not self.__filter_installed_precisions():
             return False
 
         for p in self._precision_need_to_run:
@@ -170,6 +176,40 @@ class CudaGemmFlopsBenchmark(GemmFlopsBenchmark):
 
         return True
 
+    def __filter_installed_precisions(self):
+        """Skip precisions whose kernels are not in the installed CUTLASS kernel list.
+
+        CUTLASS v3.x and later install the list of generated kernels to <prefix>/share/cutlass/generated_kernels.txt
+        (third_party/cutlass.mk). Without that list, e.g. for CUTLASS v2.x, all precisions are kept.
+
+        Return:
+            True if at least one precision remains to run.
+        """
+        kernel_list = os.path.join(self.__install_prefix, 'share', 'cutlass', 'generated_kernels.txt')
+        if not os.path.isfile(kernel_list):
+            return True
+        with open(kernel_list) as f:
+            installed = [line.strip() for line in f if line.strip()]
+
+        precisions = list()
+        for p in self._precision_need_to_run:
+            # cutlass_profiler matches --kernels patterns anywhere in the kernel name.
+            pattern = '*' + self.__kernel_map[self.__capability][p] + '*'
+            if any(fnmatch.fnmatchcase(name, pattern) for name in installed):
+                precisions.append(p)
+            else:
+                logger.warning(
+                    'No installed CUTLASS kernels - benchmark: {}, precision: {}, kernel list: {}.'.format(
+                        self._name, p, kernel_list
+                    )
+                )
+        self._precision_need_to_run = precisions
+
+        if len(self._precision_need_to_run) == 0:
+            self._result.set_return_code(ReturnCode.NO_SUPPORTED_PRECISION)
+            return False
+        return True
+
     def _set_binary_path(self):
         """Search cutlass_profiler in the per-architecture CUTLASS install unless --bin_dir is given.
 
@@ -178,11 +218,19 @@ class CudaGemmFlopsBenchmark(GemmFlopsBenchmark):
         """
         subdir = self.__cutlass_subdir.get(self.__capability)
         if subdir and self._args.bin_dir is None and os.getenv('SB_MICRO_PATH'):
-            prefix = os.path.join(os.getenv('SB_MICRO_PATH'), subdir)
-            self._args.bin_dir = os.path.join(prefix, 'bin')
-            # LD_LIBRARY_PATH outranks RUNPATH, so put this build's libcutlass*.so ahead of SB_MICRO_PATH/lib.
-            os.environ['LD_LIBRARY_PATH'] = os.path.join(prefix, 'lib') + os.pathsep + os.getenv('LD_LIBRARY_PATH', '')
-        return super()._set_binary_path()
+            self._args.bin_dir = os.path.join(os.getenv('SB_MICRO_PATH'), subdir, 'bin')
+        if not super()._set_binary_path():
+            return False
+        self._args.bin_dir = os.path.abspath(self._args.bin_dir)
+        self.__install_prefix = os.path.dirname(
+            os.path.dirname(os.path.realpath(os.path.join(self._args.bin_dir, self._bin_name)))
+        )
+        # cutlass_profiler only runs kernels from its own build's libcutlass*.so, and LD_LIBRARY_PATH outranks RUNPATH,
+        # so put the lib folder of the selected install ahead of SB_MICRO_PATH/lib.
+        lib_dir = os.path.join(self.__install_prefix, 'lib')
+        if os.path.isdir(lib_dir):
+            os.environ['LD_LIBRARY_PATH'] = lib_dir + os.pathsep + os.getenv('LD_LIBRARY_PATH', '')
+        return True
 
     def _process_raw_result(self, cmd_idx, raw_output):
         """Function to parse raw results and save the summarized results.

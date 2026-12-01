@@ -5,6 +5,7 @@
 
 import fnmatch
 import os
+import tempfile
 import unittest
 from unittest import mock
 
@@ -21,7 +22,9 @@ class CudaGemmFlopsBenchmarkTest(BenchmarkTestCase, unittest.TestCase):
         """Hook method for setting up class fixture before running tests in the class."""
         super().setUpClass()
         cls.createMockEnvs(cls)
-        cls.createMockFiles(cls, ['bin/cutlass_profiler', 'cutlass_sm107/bin/cutlass_profiler'])
+        cls.createMockFiles(
+            cls, ['bin/cutlass_profiler', 'cutlass_sm107/bin/cutlass_profiler', 'cutlass_sm107/lib/libcutlass.so']
+        )
 
     @decorator.cuda_test
     def test_flops_performance_cuda(self):
@@ -38,7 +41,8 @@ class CudaGemmFlopsBenchmarkTest(BenchmarkTestCase, unittest.TestCase):
         )
 
         ret = benchmark._preprocess()
-        if dm.device_manager.get_device_compute_capability() not in benchmark._CudaGemmFlopsBenchmark__kernel_map:
+        if dm.device_manager.get_visible_device_compute_capability(
+        ) not in benchmark._CudaGemmFlopsBenchmark__kernel_map:
             assert (ret is False)
             assert (benchmark.return_code == ReturnCode.MICROBENCHMARK_UNSUPPORTED_ARCHITECTURE)
         else:
@@ -360,7 +364,7 @@ mxfp4_tc,cutlass3x_sm107_bstensorop_gemm_ue8m0xe2m1_ue8m0xe2m1_f32_void_f32_256x
         assert (benchmark_class)
 
         prefix = os.path.join(self._tmp_dir, 'cutlass_sm107')
-        with mock.patch.object(dm.device_manager, 'get_device_compute_capability', return_value=10.7):
+        with mock.patch.object(dm.device_manager, 'get_visible_device_compute_capability', return_value=10.7):
             with mock.patch.dict(os.environ):
                 benchmark = benchmark_class(
                     benchmark_name,
@@ -394,9 +398,49 @@ mxfp4_tc,cutlass3x_sm107_bstensorop_gemm_ue8m0xe2m1_ue8m0xe2m1_f32_void_f32_256x
                 assert (benchmark._preprocess() is False)
             assert (benchmark.return_code == ReturnCode.NO_SUPPORTED_PRECISION)
 
+            # An explicit --bin_dir of the Rubin install also gets its lib folder first in LD_LIBRARY_PATH.
+            with mock.patch.dict(os.environ):
+                benchmark = benchmark_class(
+                    benchmark_name, parameters='--precision fp16_tc --bin_dir ' + os.path.join(prefix, 'bin')
+                )
+                assert (benchmark._preprocess() is True)
+                assert (os.environ['LD_LIBRARY_PATH'].split(os.pathsep)[0] == os.path.join(prefix, 'lib'))
+            assert (benchmark._args.bin_dir == os.path.join(prefix, 'bin'))
+
             # An explicit --bin_dir takes precedence over the per-architecture install.
             bin_dir = os.path.join(self._tmp_dir, 'bin')
             with mock.patch.dict(os.environ):
                 benchmark = benchmark_class(benchmark_name, parameters='--precision fp16_tc --bin_dir ' + bin_dir)
                 assert (benchmark._preprocess() is True)
             assert (benchmark._args.bin_dir == bin_dir)
+
+    def test_flops_performance_cuda_installed_kernels(self):
+        """Test gemm-flops benchmark skips precisions without kernels in the installed CUTLASS kernel list."""
+        benchmark_name = 'gemm-flops'
+        (benchmark_class,
+         predefine_params) = BenchmarkRegistry._BenchmarkRegistry__select_benchmark(benchmark_name, Platform.CUDA)
+        assert (benchmark_class)
+
+        with tempfile.TemporaryDirectory() as prefix:
+            bin_dir = os.path.join(prefix, 'bin')
+            os.makedirs(bin_dir)
+            profiler = os.path.join(bin_dir, 'cutlass_profiler')
+            open(profiler, 'w').close()
+            os.chmod(profiler, 0o755)
+            # A legacy-only build (e.g. CUDA 11.8) has no Hopper FP8 kernels.
+            os.makedirs(os.path.join(prefix, 'share', 'cutlass'))
+            with open(os.path.join(prefix, 'share', 'cutlass', 'generated_kernels.txt'), 'w') as f:
+                f.write('cutlass_simt_sgemm_128x128_8x2_nn_align1\n')
+                f.write('cutlass_tensorop_h16816gemm_256x128_32x3_nn_align8\n')
+
+            with mock.patch.object(dm.device_manager, 'get_visible_device_compute_capability', return_value=9.0):
+                with mock.patch.dict(os.environ):
+                    benchmark = benchmark_class(benchmark_name, parameters='--bin_dir ' + bin_dir)
+                    assert (benchmark._preprocess() is True)
+                assert (benchmark._precision_need_to_run == ['fp32', 'fp16_tc'])
+                assert (len(benchmark._commands) == 2)
+
+                with mock.patch.dict(os.environ):
+                    benchmark = benchmark_class(benchmark_name, parameters='--precision fp8_tc --bin_dir ' + bin_dir)
+                    assert (benchmark._preprocess() is False)
+                assert (benchmark.return_code == ReturnCode.NO_SUPPORTED_PRECISION)

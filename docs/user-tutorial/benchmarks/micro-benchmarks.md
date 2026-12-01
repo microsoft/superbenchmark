@@ -31,6 +31,8 @@ or AMD [rocblas-bench](https://github.com/ROCmSoftwarePlatform/rocBLAS/tree/deve
 Available precisions depend on the GPU architecture and the installed CUTLASS build. Vera Rubin (compute capability 10.7)
 requires CUDA 13.4 or later and the repository-managed CUTLASS build, including its MXFP8 runtime datatype fix.
 The benchmark automatically selects the dedicated `cutlass_sm107` profiler and its matching libraries on Rubin.
+Precisions without kernels in the installed CUTLASS kernel list (`share/cutlass/generated_kernels.txt` next to the
+profiler's `bin` folder) are skipped with a warning.
 
 Block-scaled modes (`nvfp4_tc`, `nvfp4_ue5m3_tc`, `mxfp8_tc`, and `mxfp4_tc`) disable CUTLASS verification during throughput
 measurement to avoid running a CPU reference GEMM for every selected kernel at the default matrix size.

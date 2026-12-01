@@ -112,9 +112,12 @@ CUTLASS_V481_MXFP8_PATCH = git -C cutlass apply --check $(CUTLASS_MK_DIR)cutlass
 CUTLASS_SM103_ULTRA_PATCH = sed -i "/^def GenerateSM103_TensorOp_fp4_ultra_UMMA_gemm_with_block_scaled/,/return/s/(cuda_version, 13, 0)/(cuda_version, 12, 9)/" cutlass/python/cutlass_library/generator.py && grep -A3 "^def GenerateSM103_TensorOp_fp4_ultra_UMMA_gemm_with_block_scaled" cutlass/python/cutlass_library/generator.py | grep -q "(cuda_version, 12, 9)"
 
 # $(call cutlass_build,<NVCC archs>,<kernel filter>,<install prefix>,<build dir>)
-# Configures, builds and installs ./cutlass into <install prefix>/{bin,lib}.
+# Configures, builds and installs ./cutlass into <install prefix>/{bin,lib}.  CUTLASS v3.x+ also installs the
+# generated kernel list to <install prefix>/share/cutlass/generated_kernels.txt; cuda_gemm_flops_performance.py
+# skips precisions that have no kernel in it.
 cutlass_build = cmake -DCMAKE_INSTALL_BINDIR=$(3)/bin \
 		-DCMAKE_INSTALL_LIBDIR=$(3)/lib \
+		-DCMAKE_INSTALL_INFODIR=$(3)/share \
 		-DCMAKE_BUILD_TYPE=Release \
 		-DCUTLASS_NVCC_ARCHS=$(1) \
 		-DCUTLASS_ENABLE_EXAMPLES=OFF \
