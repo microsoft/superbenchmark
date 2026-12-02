@@ -2,6 +2,12 @@
 outputs/
 *.tar.gz
 
+# Documentation and editor configs
+docs/
+website/
+.devcontainer/
+.vscode/
+
 # Python
 **/__pycache__
 *.pyc
@@ -11,6 +17,10 @@ outputs/
 # Git
 **/.git
 !/.git
+.git/modules/
+.git/logs/
+.git/hooks/
+.git/worktrees/
 **/.gitmodules
 **/.dockerignore
 .github/
