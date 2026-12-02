@@ -35,9 +35,6 @@
       "last 1 safari version"
     ]
   },
-  "engines": {
-    "node": ">=20.0"
-  },
   "overrides": {
     "serialize-javascript": "^7.1.4",
     "tinypool": "^2.2.0",
