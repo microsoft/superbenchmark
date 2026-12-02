@@ -42,6 +42,44 @@ docker buildx build \
   --tag superbench-dev --file dockerfile/rocm5.7.x.dockerfile .
 ```
 
+For ROCm 10.2.0 with Ubuntu 24.04, Python 3.12, and PyTorch 2.15.0, build from
+the repository root on `linux/amd64`:
+
+```bash
+docker pull rocm/pytorch:rocm10.2.0_ubuntu24.04_py3.12_pytorch_release_2.15.0
+docker buildx build \
+  --platform linux/amd64 --load \
+  --tag superbench-dev --file dockerfile/rocm10.2.0.dockerfile .
+```
+
+The native benchmarks target `gfx1250` (MI455X) by default. The base image
+supplies matching ROCm, PyTorch, and torchvision device packages. The host
+must have an AMD GPU driver and firmware that support MI455X. To build for
+MI300X instead, pass `--build-arg AMDGPU_TARGETS=gfx942`.
+
+The image uses DOCA-OFED 3.4.0 userspace and Open MPI 5.0.10rc2, as in
+[#867](https://github.com/microsoft/superbenchmark/pull/867). The host supplies
+the kernel drivers. The image uses the base SDK's RCCL and builds its matching
+RCCL tests with MPI support.
+
+The image includes `rocblas-bench` and `hipblaslt-bench` for `gemm-flops` and
+`hipblaslt-gemm`. The build downloads AMD's multiarch test archive (about 16 GB)
+but keeps only the two clients and their kernel packs. It also includes the
+ROCm Validation Suite (`rvs`) and standalone `TransferBench`. SuperBench's
+`mem-bw` still uses `hipBusBandwidth`; the optional TransferBench backend is
+tracked in [#868](https://github.com/microsoft/superbenchmark/pull/868).
+
+The training stack includes Transformer Engine 2.15, AITER from v0.1.24.post1,
+and Megatron Core 0.19.2 built against the base PyTorch wheels. To use the
+bundled checkout with `megatron-gpt`, set `code_base` to
+`/opt/rocm10-frameworks/Megatron-LM` in the benchmark parameters and use `mpi`
+mode with one process per node. Set `num_gpus` to the number of GPUs per node.
+For an offline BF16 run, use `mock_data: true`, `tokenizer_type: NullTokenizer`,
+`transformer_impl: transformer_engine`, and
+`extra: "--vocab-size 8192 --attention-backend unfused --disable-bias-linear"`.
+The selected Transformer Engine revision does not provide CK or AOTriton fused
+attention for `gfx1250`.
+
 </TabItem>
 </Tabs>
 
