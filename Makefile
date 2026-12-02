@@ -21,8 +21,11 @@ thirdparty:
 	cd ./third_party/ && make all
 
 postinstall:
-ifeq ($(shell which ansible-galaxy),)
-	$(error 'Cannot find ansible-galaxy')
-else
-	ansible-galaxy collection install ansible.posix ansible.utils community.crypto
-endif
+	@command -v ansible-galaxy >/dev/null || { echo "Cannot find ansible-galaxy" >&2; exit 1; }
+	@for attempt in 1 2 3; do \
+		timeout -k 30 300 ansible-galaxy collection install ansible.posix ansible.utils community.crypto && exit 0; \
+		status=$$?; \
+		echo "ansible-galaxy collection install attempt $$attempt/3 failed (exit $$status)." >&2; \
+		if [ $$attempt -eq 3 ]; then exit $$status; fi; \
+		sleep $$((attempt * 10)) || exit $$?; \
+	done

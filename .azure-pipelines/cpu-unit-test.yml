@@ -42,7 +42,6 @@ steps:
   - script: |
       make postinstall
     displayName: Install Ansible collections
-    retryCountOnTaskFailure: 2
   - script: |
       python3 setup.py lint
     displayName: Run code lint
