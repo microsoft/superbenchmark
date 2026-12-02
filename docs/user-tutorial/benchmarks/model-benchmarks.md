@@ -185,7 +185,7 @@ memory at its peak.
 
 #### Usage
 
-Run the [training profile](../../../superbench/config/deepseek-v2-lite-training.yaml) as its own entry
+Run the [training profile](https://github.com/microsoft/superbenchmark/blob/main/superbench/config/deepseek-v2-lite-training.yaml) as its own entry
 with one local process in the SuperBench CUDA 13.0 image. The worker uses the SuperBench Python
 (`runtime_python`), whose transformers 4.x runs the official model code. `cache_root` is required: each
 run downloads into a new directory under it and deletes the checkpoint at the end. `duration` must be

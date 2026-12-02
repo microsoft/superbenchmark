@@ -1,6 +1,8 @@
 # SuperBench
 outputs/
 *.tar.gz
+docs/
+website/
 
 # Python
 **/__pycache__
