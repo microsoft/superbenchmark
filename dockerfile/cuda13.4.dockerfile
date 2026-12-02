@@ -198,9 +198,13 @@ RUN f=${SB_MICRO_PATH}/bin/streamOlympus; \
     if printf '%s\n' "$output" | grep -Eq 'not found|undefined symbol'; then exit 1; fi; \
     fi
 
+COPY requirements/ansible.txt requirements/ansible.txt
+COPY Makefile ./
+RUN python3 -m pip install --no-cache-dir -r requirements/ansible.txt && \
+    make postinstall
+
 ADD . .
 RUN python3 -m pip install --upgrade setuptools==78.1.0 && \
-    python3 -m pip install --no-cache-dir .[nvworker] && \
+    python3 -m pip install --no-cache-dir -c requirements/ansible.txt .[nvworker] && \
     make cppbuild && \
-    make postinstall && \
     rm -rf .git

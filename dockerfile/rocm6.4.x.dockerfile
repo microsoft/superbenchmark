@@ -242,14 +242,18 @@ RUN transformer_engine_architectures=$(printf '%s' "${AMDGPU_TARGETS}" | tr -s '
     python3 setup.py install
 RUN python3 -c "import transformer_engine.pytorch; print('TE installed successfully')"
 
+COPY requirements/ansible.txt requirements/ansible.txt
+COPY Makefile ./
+RUN python3 -m pip install --no-cache-dir -r requirements/ansible.txt && \
+    make postinstall
+
 ADD . .
 ENV USE_HIP_DATATYPE=1
 ENV USE_HIPBLAS_COMPUTETYPE=1
-RUN python3 -m pip install .[amdworker]  && \
+RUN python3 -m pip install -c requirements/ansible.txt .[amdworker]  && \
     CXX=/opt/rocm/bin/hipcc make cppbuild  && \
-    make postinstall && \
     rm -rf .git
 
 # Fix stale hypothesis plugin from base image (imports removed pkg_resources)
 # and add test dependencies missing from the base image.
-RUN python3 -m pip install --upgrade hypothesis setuptools pytest-timeout vcrpy
+RUN python3 -m pip install -c requirements/ansible.txt --upgrade hypothesis setuptools pytest-timeout vcrpy
