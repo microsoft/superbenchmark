@@ -1,8 +1,8 @@
-ARG BASE_IMAGE=rocm/pytorch:rocm10.2.0_ubuntu24.04_py3.12_pytorch_release_2.15.0
+ARG BASE_IMAGE=ubuntu:24.04
 FROM ${BASE_IMAGE}
 
-# Ubuntu 24.04, Python 3.12, PyTorch 2.15.0, and the wheel-based ROCm 10.2.0 SDK
-# are provided by the linux/amd64 base image.
+# AMD publishes ROCm 10.3 as nightlies. Install the matching SDK and
+# PyTorch 2.15 wheels together on Ubuntu 24.04 with Python 3.12.
 LABEL maintainer="SuperBench"
 
 ARG DEBIAN_FRONTEND=noninteractive
@@ -14,7 +14,9 @@ ENV MPI_HOME=/usr/local/mpi
 SHELL ["/bin/bash", "-e", "-o", "pipefail", "-c"]
 
 # Use the DOCA 3.4 userspace and Open MPI 5 stack from PR #867, packaged for Ubuntu 24.04.
-RUN doca_repo="https://linux.mellanox.com/public/repo/doca/3.4.0/ubuntu24.04/x86_64" && \
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates curl && \
+    doca_repo="https://linux.mellanox.com/public/repo/doca/3.4.0/ubuntu24.04/x86_64" && \
     curl -fsSL "${doca_repo}/doca_keyring.gpg" -o /usr/share/keyrings/doca_keyring.gpg && \
     printf '%s\n' '2367ec42f81ddf785040cc410b03d861d9eb2c75c35ff859d98ce4494944f4e0  /usr/share/keyrings/doca_keyring.gpg' | \
     sha256sum --check --strict && \
@@ -28,19 +30,25 @@ RUN doca_repo="https://linux.mellanox.com/public/repo/doca/3.4.0/ubuntu24.04/x86
     cmake \
     dmidecode \
     doca-ofed-userspace=3.4.0-085000 \
+    file \
     flex \
     git \
     iproute2 \
     jq \
+    kmod \
     libaio-dev \
     libboost-program-options-dev \
     libcurl4-openssl-dev \
+    libdw1t64 \
+    libelf1t64 \
     libgfortran5 \
+    libncurses6 \
     libnuma-dev \
     libpci-dev \
     libquadmath0 \
     libssl-dev \
     libtool \
+    libunwind8 \
     lshw \
     net-tools \
     ninja-build \
@@ -50,6 +58,8 @@ RUN doca_repo="https://linux.mellanox.com/public/repo/doca/3.4.0/ubuntu24.04/x86
     openssh-server \
     pciutils \
     python-is-python3 \
+    python3-dev \
+    python3-venv \
     rsync \
     sudo \
     util-linux \
@@ -99,11 +109,20 @@ ENV ROCM_PATH=/opt/rocm \
     ANSIBLE_DEPRECATION_WARNINGS=FALSE \
     ANSIBLE_COLLECTIONS_PATH=/usr/share/ansible/collections
 
-# The wheel SDK is already initialized. Expose its unified tree to the native
-# build scripts that expect /opt/rocm, without installing a second ROCm stack.
-RUN rocm_root="$(rocm-sdk path --root)" && \
-    if [ "$(rocm-sdk version)" != "10.2.0" ]; then \
-        printf 'The benchmark binaries require ROCm SDK 10.2.0.\n' >&2; exit 1; \
+# Use a venv so pip does not replace Ubuntu-managed Python packages.
+ARG ROCM_VERSION=10.3.0a20261201
+ENV VIRTUAL_ENV=/opt/venv
+ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
+RUN python3 -m venv "${VIRTUAL_ENV}" && \
+    python3 -m pip install --no-cache-dir \
+        --index-url https://nightly.repo.amd.com/rocm/whl-next/ --extra-index-url https://pypi.org/simple \
+        "rocm[devel,device-all]==${ROCM_VERSION}" "torch[device-all]==2.15.0+rocm${ROCM_VERSION}" \
+        "torchvision[device-all]==0.29.2+rocm${ROCM_VERSION}" "torchaudio==2.11.1+rocm${ROCM_VERSION}" \
+        "apex==1.15.0+rocm${ROCM_VERSION}" && \
+    rocm-sdk init && \
+    rocm_root="$(rocm-sdk path --root)" && \
+    if [ "$(rocm-sdk version)" != "${ROCM_VERSION}" ]; then \
+        printf 'The benchmark binaries require ROCm SDK %s.\n' "${ROCM_VERSION}" >&2; exit 1; \
     fi && \
     if [ ! -x "${rocm_root}/bin/hipcc" ] || [ ! -x "${rocm_root}/bin/hipify-perl" ]; then \
         printf 'ROCm SDK development tools not found under %s\n' "${rocm_root}" >&2; exit 1; \
@@ -121,9 +140,9 @@ RUN printf '%s\n' "PATH=${PATH}" "LD_LIBRARY_PATH=${LD_LIBRARY_PATH}" "ROCM_PATH
 WORKDIR ${SB_HOME}
 
 # Use AMD's ROCm Extras tarball with the wheel SDK instead of installing a second ROCm stack.
-ARG RVS_VERSION=1.7.112-1077
-ARG RVS_SHA256=9d6728db51ef1cea237c0f2195622e9f4e91de5ca8c5df85206185c6e59d286e
-RUN curl -fsSL "https://stable.repo.amd.com/rocm/extras/rvs/tarball/amdrocm10-rvs-${RVS_VERSION}-Linux.tar.gz" -o /tmp/rvs.tar.gz && \
+ARG RVS_VERSION=1.8.28-r1003.20261201
+ARG RVS_SHA256=7c672bb82c8bdeca15103b30aafa2be5c22ec45ca88df15c45eec846f1a7b56b
+RUN curl -fsSL "https://nightly.repo.amd.com/rocm/extras/rvs/tarball/amdrocm10-rvs-${RVS_VERSION}-Linux.tar.gz" -o /tmp/rvs.tar.gz && \
     printf '%s  %s\n' "${RVS_SHA256}" /tmp/rvs.tar.gz | sha256sum --check --strict && \
     mkdir -p "${EXTRAS_PATH}" && \
     tar -xzf /tmp/rvs.tar.gz -C "${EXTRAS_PATH}" && \
@@ -132,8 +151,8 @@ RUN curl -fsSL "https://stable.repo.amd.com/rocm/extras/rvs/tarball/amdrocm10-rv
     test -x "${EXTRAS_PATH}/bin/TransferBench"
 
 # The clients also need the test kernel packs, relative to their install prefix.
-ARG ROCM_TESTS_SHA256=d50658db97dd03a88c345684216455cc722391cf544d97433f5a0aa35dfad375
-RUN curl -fsSL "https://stable.repo.amd.com/rocm/core/tarball/therock-dist-linux-multiarch-tests-10.2.0.tar.gz" -o /tmp/rocm-tests.tar.gz && \
+ARG ROCM_TESTS_SHA256=d7cdf4f4107c2fe90081c01d831056d55cfb96dda19d3f6f41964acbfadfb1b3
+RUN curl -fsSL "https://nightly.repo.amd.com/rocm/core/tarball/therock-dist-linux-multiarch-tests-${ROCM_VERSION}.tar.gz" -o /tmp/rocm-tests.tar.gz && \
     printf '%s  %s\n' "${ROCM_TESTS_SHA256}" /tmp/rocm-tests.tar.gz | sha256sum --check --strict && \
     tar -xzf /tmp/rocm-tests.tar.gz -C "${SB_MICRO_PATH}" --wildcards --no-wildcards-match-slash \
         './bin/rocblas-bench' './bin/hipblaslt-bench' './.kpack/blas_test_*.kpack' && \
@@ -141,7 +160,7 @@ RUN curl -fsSL "https://stable.repo.amd.com/rocm/core/tarball/therock-dist-linux
     read -r -a architectures <<< "${AMDGPU_TARGETS}" && \
     for arch in "${architectures[@]}"; do \
         if [ ! -s "${SB_MICRO_PATH}/.kpack/blas_test_${arch}.kpack" ]; then \
-            printf 'The ROCm 10.2.0 BLAS clients have no test kernel pack for %s.\n' "${arch}" >&2; exit 1; \
+            printf 'The ROCm %s BLAS clients have no test kernel pack for %s.\n' "${ROCM_VERSION}" "${arch}" >&2; exit 1; \
         fi; \
     done && \
     for client in rocblas-bench hipblaslt-bench; do \
@@ -151,8 +170,8 @@ RUN curl -fsSL "https://stable.repo.amd.com/rocm/core/tarball/therock-dist-linux
         fi; \
     done
 
-# Build the release-matched tests against the SDK's RCCL, which already includes the MI455X GDR fix.
-ARG ROCM_SYSTEMS_COMMIT=43fa692e568e65a1fb84f2d1c74415b042839f10
+# Use the rocm-systems revision from the SDK's nightly build manifest.
+ARG ROCM_SYSTEMS_COMMIT=68bd96c6d640e7c94bdcceefbf3ecb8038f2f866
 RUN read -r -a architectures <<< "${AMDGPU_TARGETS}" && \
     if [ "${#architectures[@]}" -eq 0 ]; then \
         printf 'AMDGPU_TARGETS must contain at least one GPU architecture.\n' >&2; exit 1; \
@@ -196,14 +215,15 @@ RUN site_packages="$(python3 -c 'import sysconfig; print(sysconfig.get_path("pur
     printf '%s\n' "${ROCM_PATH}/share/amd_smi" > "${site_packages}/superbench-amdsmi.pth" && \
     python3 -m pip freeze | grep -Ei '^(amd-(torch|torchvision)[^=]*|apex|rocm[^=]*|torch|torchaudio|torchvision|triton)==' \
         > /tmp/rocm-constraints.txt && \
-    python3 -m pip install --no-cache-dir -c /tmp/rocm-constraints.txt '.[cpuworker]' \
-    'torch==2.15.0+rocm10.2.0' 'torchvision==0.29.2+rocm10.2.0' && \
+    python3 -m pip install --no-cache-dir -c /tmp/rocm-constraints.txt '.[cpuworker]' && \
     python3 -c 'import amdsmi, torch, torchvision; assert torch.version.hip, "Expected the base image ROCm PyTorch build"'
 
-# Build the training components against the base wheels. The CK and AOTriton
+# hipCUB needs the SDK's libhipcxx headers for both wheel builds and JIT extensions.
+ENV CPLUS_INCLUDE_PATH="${ROCM_PATH}/include/hipccl"
+
+# Build the training components against the pinned wheels. The CK and AOTriton
 # attention backends at this Transformer Engine revision do not target gfx1250.
 # Check package metadata rather than importing AITER, which requires a visible GPU.
-# Keep Ubuntu's wheel package, which pip cannot uninstall.
 ARG TE_COMMIT=e7835ed1b134f56e58c575fba2455471064cab9b
 ARG AITER_COMMIT=04896172e283ecc389f0dfff6479c3379ed63fa1
 ARG MEGATRON_COMMIT=4b4acac9a1d28ea6829c8d4f566d75698a21249d
@@ -215,7 +235,7 @@ RUN read -r -a architectures <<< "${AMDGPU_TARGETS}" && \
         CMAKE_BUILD_PARALLEL_LEVEL="${NUM_MAKE_JOBS}" PIP_CONSTRAINT=/tmp/rocm-constraints.txt && \
     python3 -m pip install --no-cache-dir \
         importlib-metadata==10.2.0 packaging==26.4 setuptools==84.2.1 setuptools-scm==10.3.4 \
-        'wheel>=0.42.0' ninja==1.13.0 pybind11==3.0.1 pydantic==2.13.5 einops==0.8.2 psutil==7.2.2 \
+        wheel==0.48.0 ninja==1.13.0 pybind11==3.0.1 pydantic==2.13.5 einops==0.8.2 psutil==7.2.2 \
         mpi4py==4.1.1 flydsl==0.3.4.1 pandas==3.0.5 nvdlfw-inspect==0.2.2 \
         onnxscript==0.7.2 onnx-ir==1.0.0 onnx==1.23.1 ml_dtypes==0.6.0 && \
     for source in "ROCm/TransformerEngine v2.15_rocm ${TE_COMMIT} /tmp/rocm-frameworks/TransformerEngine" \
@@ -240,4 +260,5 @@ RUN python3 -m pip check && \
     rm /tmp/rocm-constraints.txt && \
     CXX="${ROCM_PATH}/bin/hipcc" make cppbuild && \
     make postinstall && \
+    printf 'CPLUS_INCLUDE_PATH=%s\n' "${CPLUS_INCLUDE_PATH}" >> /etc/environment && \
     rm -rf .git
