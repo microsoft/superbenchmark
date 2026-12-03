@@ -52,6 +52,9 @@ docker buildx build \
   --tag superbench-dev --file dockerfile/rocm10.3.0.dockerfile .
 ```
 
+The Build Image workflow builds this image on the AMD64 ROCm runner for pull
+requests without publishing it. Builds on `main` publish `superbench/main:rocm10.3.0`.
+
 The native benchmarks target `gfx1250` (MI455X) by default. The host must have
 an AMD GPU driver and firmware that support MI455X. To build for MI300X
 instead, pass `--build-arg AMDGPU_TARGETS=gfx942`.
@@ -73,9 +76,18 @@ and Megatron Core 0.19.2 built against the pinned PyTorch wheels. To use the
 bundled checkout with `megatron-gpt`, set `code_base` to
 `/opt/rocm10-frameworks/Megatron-LM` in the benchmark parameters and use `mpi`
 mode with one process per node. Set `num_gpus` to the number of GPUs per node.
-For an offline BF16 run, use `mock_data: true`, `tokenizer_type: NullTokenizer`,
-`transformer_impl: transformer_engine`, and
-`extra: "--vocab-size 8192 --attention-backend unfused --disable-bias-linear"`.
+For an offline BF16 run, set the following benchmark parameters. Keep the
+single quotes inside `extra` so the executor passes the flags as one argument:
+
+```yaml
+parameters:
+  mock_data: true
+  tokenizer_type: NullTokenizer
+  transformer_impl: transformer_engine
+  extra: >-
+    '--vocab-size 8192 --attention-backend unfused --disable-bias-linear'
+```
+
 The selected Transformer Engine revision does not provide CK or AOTriton fused
 attention for `gfx1250`.
 
