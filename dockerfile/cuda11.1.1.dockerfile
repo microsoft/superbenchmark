@@ -3,7 +3,7 @@ FROM nvcr.io/nvidia/pytorch:20.12-py3
 # OS:
 #   - Ubuntu: 20.04
 #   - OpenMPI: 4.0.5
-#   - Docker Client: 20.10.8
+#   - Docker Client: 29.10.1 (client only)
 # NVIDIA:
 #   - CUDA: 11.1.1
 #   - cuDNN: 8.0.5
@@ -64,12 +64,17 @@ RUN apt-get update && \
 
 ARG NUM_MAKE_JOBS=
 
-# Install Docker
-ENV DOCKER_VERSION=20.10.8
+# Install the Docker CLI client only (go1.27.4) and remove unused base-image Go binaries.
+ENV DOCKER_VERSION=29.10.1 \
+    PIP_NO_CACHE_DIR=1
 RUN cd /tmp && \
-    wget -q https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_VERSION}.tgz -O docker.tgz && \
-    tar --extract --file docker.tgz --strip-components 1 --directory /usr/local/bin/ && \
-    rm docker.tgz
+    wget -q "https://download.docker.com/linux/static/stable/x86_64/docker-cli_${DOCKER_VERSION}.tgz" -O docker-cli.tgz && \
+    echo "27f08878ebbe062e4cf32f2b7c14f7a40b0fb93b92570fcd750c75de77a2fcaa  docker-cli.tgz" | sha256sum -c - && \
+    tar --extract --file docker-cli.tgz --strip-components 1 --directory /usr/local/bin/ bin/docker && \
+    rm -f docker-cli.tgz \
+        /usr/local/cuda*/NsightSystems-cli-*/target-*/plugins/efa_metrics/nic_sampler \
+        /opt/nvidia/nsight-systems/*/target-*/plugins/efa_metrics/nic_sampler && \
+    if python3 -m pip show wandb >/dev/null 2>&1; then python3 -m pip uninstall -y wandb; fi
 
 # Update system config
 RUN mkdir -p /root/.ssh && \

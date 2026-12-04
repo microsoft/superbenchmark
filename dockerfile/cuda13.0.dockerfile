@@ -3,7 +3,7 @@ FROM nvcr.io/nvidia/pytorch:25.08-py3
 # OS:
 #   - Ubuntu: 24.04
 #   - OpenMPI: 4.1.9a1
-#   - Docker Client: 20.10.8 (installed in this dockerfile)
+#   - Docker Client: 29.10.1 (client only)
 # NVIDIA:
 #   - CUDA: 13.0.0.044
 #   - cuDNN: 9.12.0.46
@@ -66,12 +66,23 @@ ARG NUM_MAKE_JOBS=
 ARG TARGETPLATFORM
 ARG TARGETARCH
 
-# Install Docker
-ENV DOCKER_VERSION=20.10.8
+# Install the Docker CLI client only (go1.27.4) and remove unused base-image Go binaries.
+ENV DOCKER_VERSION=29.10.1 \
+    PIP_NO_CACHE_DIR=1
 RUN TARGETARCH_HW=$(uname -m) && \
-    wget -q https://download.docker.com/linux/static/stable/${TARGETARCH_HW}/docker-${DOCKER_VERSION}.tgz -O docker.tgz && \
-    tar --extract --file docker.tgz --strip-components 1 --directory /usr/local/bin/ && \
-    rm docker.tgz
+    case "${TARGETARCH_HW}" in \
+        aarch64) DOCKER_SHA256="866fd254309313bf714eb8116f8ea058ada51401d2d183e7670b00bef2f2d941" ;; \
+        x86_64) DOCKER_SHA256="27f08878ebbe062e4cf32f2b7c14f7a40b0fb93b92570fcd750c75de77a2fcaa" ;; \
+        *) echo "Unsupported architecture: ${TARGETARCH_HW}" >&2; exit 1 ;; \
+    esac && \
+    cd /tmp && \
+    wget -q "https://download.docker.com/linux/static/stable/${TARGETARCH_HW}/docker-cli_${DOCKER_VERSION}.tgz" -O docker-cli.tgz && \
+    echo "${DOCKER_SHA256}  docker-cli.tgz" | sha256sum -c - && \
+    tar --extract --file docker-cli.tgz --strip-components 1 --directory /usr/local/bin/ bin/docker && \
+    rm -f docker-cli.tgz \
+        /usr/local/cuda*/NsightSystems-cli-*/target-*/plugins/efa_metrics/nic_sampler \
+        /opt/nvidia/nsight-systems/*/target-*/plugins/efa_metrics/nic_sampler && \
+    if python3 -m pip show wandb >/dev/null 2>&1; then python3 -m pip uninstall -y wandb; fi
 
 # Update system config
 RUN mkdir -p /root/.ssh && \
@@ -132,7 +143,9 @@ RUN cd /tmp && \
     cd ucx-${UCX_VERSION} && \
     ./contrib/configure-release-mt --prefix=/usr/local && \
     make -j ${NUM_MAKE_JOBS} && \
-    make install
+    make install && \
+    cd / && \
+    rm -rf /tmp/ucx-${UCX_VERSION}*
 
 ENV PATH="${PATH}" \
     LD_LIBRARY_PATH="/usr/local/lib:/usr/local/mpi/lib:/opt/superbench/lib:${LD_LIBRARY_PATH}" \
