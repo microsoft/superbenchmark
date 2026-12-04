@@ -17,7 +17,7 @@ FROM ${BASE_IMAGE}
 #   - rocm-cmake: 0.14.0.60304-76
 #   - amd-smi: 25.1.0+8dc45db
 # Added by this Dockerfile:
-#   - Docker Client: 27.5.1
+#   - Docker Client: 29.10.2 (client only)
 #   - mlc: v3.13
 #   - OFED: 24.10-1.1.4.0 LTS
 
@@ -66,12 +66,13 @@ RUN apt-get update && \
     && \
     rm -rf /tmp/*
 
-# Install Docker
-ENV DOCKER_VERSION=27.5.1
+# Install the Docker CLI client only (go1.27.5).
+ENV DOCKER_VERSION=29.10.2
 RUN cd /tmp && \
-    wget -q https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_VERSION}.tgz -O docker.tgz && \
-    tar --extract --file docker.tgz --strip-components 1 --directory /usr/local/bin/ && \
-    rm docker.tgz
+    wget -q "https://download.docker.com/linux/static/stable/x86_64/docker-cli_${DOCKER_VERSION}.tgz" -O docker-cli.tgz && \
+    echo "dad5400a24569ff4c5e2c37365016d1e77923fbcd28889af17016c5789c529f4  docker-cli.tgz" | sha256sum -c - && \
+    tar --extract --file docker-cli.tgz --strip-components 1 --directory /usr/local/bin/ bin/docker && \
+    rm -f docker-cli.tgz
 
 # Update system config
 RUN mkdir -p /root/.ssh && \
