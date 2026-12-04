@@ -55,9 +55,13 @@ docker buildx build \
 The Build Image workflow builds this image on the AMD64 ROCm runner for pull
 requests without publishing it. Builds on `main` publish `superbench/main:rocm10.3.0`.
 
-The native benchmarks target `gfx1250` (MI455X) by default. The host must have
-an AMD GPU driver and firmware that support MI455X. To build for MI300X
+The native benchmarks target `gfx1250` (MI455X) by default. To build for MI300X
 instead, pass `--build-arg AMDGPU_TARGETS=gfx942`.
+
+Before running on MI455X, install a compatible GPU driver and firmware on the
+host and disable automatic NUMA balancing (`kernel.numa_balancing=0`) to avoid
+hangs. Run `sysctl -n kernel.numa_balancing` on the host; it should print `0`.
+The container cannot change this host-wide setting.
 
 The image uses DOCA-OFED 3.4.0 userspace and Open MPI 5.0.10rc2, as in
 [#867](https://github.com/microsoft/superbenchmark/pull/867). The host supplies
