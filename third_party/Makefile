@@ -214,7 +214,7 @@ endif
 cpu_stream: sb_micro_path
 ifneq (,$(wildcard stream-tests/Makefile))
 	cd ./stream-tests && make all
-	for f in ./stream-tests/stream*; do if [ -x "$$f" ]; then cp -v "$$f" $(SB_MICRO_PATH)/bin/; fi; done
+	for f in ./stream-tests/stream*; do if [ -x "$$f" ]; then cp -v "$$f" $(SB_MICRO_PATH)/bin/ || exit 1; fi; done
 	make -C ./stream-tests clean
 endif
 
