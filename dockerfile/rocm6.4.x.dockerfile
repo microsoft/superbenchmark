@@ -4,7 +4,7 @@ FROM ${BASE_IMAGE}
 
 # OS:
 #   - Ubuntu: 24.04
-#   - Docker Client: 29.6.2 (client only)
+#   - Docker Client: 29.10.1 (client only)
 # ROCm:
 #   - ROCm: 6.4
 # Lib:
@@ -88,12 +88,15 @@ RUN cmake_version=$(cmake --version 2>/dev/null | awk 'NR == 1 { print $3 }') &&
 
 # Install the Docker CLI client only. SuperBench uses only the `docker` client (docker pull/run/rmi)
 # against an external/host daemon; the bundled dockerd/containerd/runc/shims are never used in-container,
-# so we extract just docker/docker to shrink the image and cut the CVE surface. Pinned to the latest static release.
-ENV DOCKER_VERSION=29.6.2
+# so we extract bin/docker from the standalone docker-cli release (go1.27.4) and drop unused wandb-core.
+ENV DOCKER_VERSION=29.10.1 \
+    PIP_NO_CACHE_DIR=1
 RUN cd /tmp && \
-    wget -q https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_VERSION}.tgz -O docker.tgz && \
-    tar --extract --file docker.tgz --strip-components 1 --directory /usr/local/bin/ docker/docker && \
-    rm docker.tgz
+    wget -q "https://download.docker.com/linux/static/stable/x86_64/docker-cli_${DOCKER_VERSION}.tgz" -O docker-cli.tgz && \
+    echo "27f08878ebbe062e4cf32f2b7c14f7a40b0fb93b92570fcd750c75de77a2fcaa  docker-cli.tgz" | sha256sum -c - && \
+    tar --extract --file docker-cli.tgz --strip-components 1 --directory /usr/local/bin/ bin/docker && \
+    rm -f docker-cli.tgz && \
+    if python3 -m pip show wandb >/dev/null 2>&1; then python3 -m pip uninstall -y wandb; fi
 
 # Update system config
 RUN mkdir -p /root/.ssh && \
