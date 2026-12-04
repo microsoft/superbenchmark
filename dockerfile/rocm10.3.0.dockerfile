@@ -196,27 +196,11 @@ RUN read -r -a architectures <<< "${AMDGPU_TARGETS}" && \
     grep -F "${MPI_HOME}/lib/libmpi.so" <<< "${linkage}" && \
     rm -rf /tmp/rocm-systems /tmp/rccl-tests-build
 
-COPY . .
-
-# Keep hipBusBandwidth for SuperBench's current mem-bw backend.
-# The pinned HIP sample uses assert without including cassert itself.
-RUN make -C third_party fio rocm_perftest && \
-    CXX="${ROCM_PATH}/bin/hipcc" CXXFLAGS="-include cassert" \
-    make -C third_party rocm_bandwidthTest ROCM_VER=rocm-5.5.0 && \
-    for binary in fio ib_write_bw hipBusBandwidth; do \
-        if [ ! -x "${SB_MICRO_PATH}/bin/${binary}" ]; then \
-            printf 'Missing benchmark %s; ensure Git submodules are initialized.\n' "${binary}" >&2; exit 1; \
-        fi; \
-    done
-
-# Use amd-smi from the SDK to match its native library; the cpuworker extra
-# installs the same PyTorch dependencies as amdworker without a second amd-smi.
+# Register the SDK's AMD SMI bindings and constrain both installs to the SDK's wheels.
 RUN site_packages="$(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')" && \
     printf '%s\n' "${ROCM_PATH}/share/amd_smi" > "${site_packages}/superbench-amdsmi.pth" && \
     python3 -m pip freeze | grep -Ei '^(amd-(torch|torchvision)[^=]*|apex|rocm[^=]*|torch|torchaudio|torchvision|triton)==' \
-        > /tmp/rocm-constraints.txt && \
-    python3 -m pip install --no-cache-dir -c /tmp/rocm-constraints.txt '.[cpuworker]' && \
-    python3 -c 'import amdsmi, torch, torchvision; assert torch.version.hip, "Expected the base image ROCm PyTorch build"'
+        > /tmp/rocm-constraints.txt
 
 # hipCUB needs the SDK's libhipcxx headers for both wheel builds and JIT extensions.
 ENV CPLUS_INCLUDE_PATH="${ROCM_PATH}/include/hipccl"
@@ -254,7 +238,24 @@ RUN read -r -a architectures <<< "${AMDGPU_TARGETS}" && \
     python3 -c 'from importlib.metadata import version; print(*(f"{p}=={version(p)}" for p in ("amd-aiter", "megatron-core", "transformer-engine")), sep="\n")' && \
     rm -rf /tmp/rocm-frameworks /tmp/rocm-wheels
 
-RUN python3 -m pip check && \
+# Keep the pinned framework build cached across changes to the SuperBench checkout.
+COPY . .
+
+# Keep hipBusBandwidth for SuperBench's current mem-bw backend.
+# The pinned HIP sample uses assert without including cassert itself.
+RUN make -C third_party fio rocm_perftest && \
+    CXX="${ROCM_PATH}/bin/hipcc" CXXFLAGS="-include cassert" \
+    make -C third_party rocm_bandwidthTest ROCM_VER=rocm-5.5.0 && \
+    for binary in fio ib_write_bw hipBusBandwidth; do \
+        if [ ! -x "${SB_MICRO_PATH}/bin/${binary}" ]; then \
+            printf 'Missing benchmark %s; ensure Git submodules are initialized.\n' "${binary}" >&2; exit 1; \
+        fi; \
+    done
+
+# The cpuworker extra installs the PyTorch dependencies without a second amd-smi.
+RUN python3 -m pip install --no-cache-dir -c /tmp/rocm-constraints.txt '.[cpuworker]' && \
+    python3 -c 'import amdsmi, torch, torchvision; assert torch.version.hip, "Expected the base image ROCm PyTorch build"' && \
+    python3 -m pip check && \
     python3 -m pip freeze | grep -Ei '^(amd-(torch|torchvision)[^=]*|apex|rocm[^=]*|torch|torchaudio|torchvision|triton)==' | \
         diff -u /tmp/rocm-constraints.txt - && \
     rm /tmp/rocm-constraints.txt && \
