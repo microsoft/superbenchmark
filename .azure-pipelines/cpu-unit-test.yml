@@ -34,15 +34,15 @@ steps:
       echo "##vso[task.prependpath]$HOME/.local/bin"
     displayName: Export path
   - script: |
+      set -e
       if python3 -c "import sys; exit(0 if sys.version_info < (3, 11) else 1)"; then
         python3 -m pip install --upgrade setuptools==65.7
       fi
-      python3 -m pip install --no-cache-dir .[test,cpuworker]
+      python3 -m pip install --no-cache-dir -c requirements/ansible.txt .[test,cpuworker]
     displayName: Install dependencies
   - script: |
       make postinstall
     displayName: Install Ansible collections
-    retryCountOnTaskFailure: 2
   - script: |
       python3 setup.py lint
     displayName: Run code lint
