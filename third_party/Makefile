@@ -214,8 +214,7 @@ endif
 cpu_stream: sb_micro_path
 ifneq (,$(wildcard stream-tests/Makefile))
 	cd ./stream-tests && make all
-	rm -f ./stream-tests/stream.c
-	cp -v ./stream-tests/stream* $(SB_MICRO_PATH)/bin/
+	for f in ./stream-tests/stream*; do if [ -x "$$f" ]; then cp -v "$$f" $(SB_MICRO_PATH)/bin/; fi; done
 	make -C ./stream-tests clean
 endif
 
@@ -240,7 +239,7 @@ megatron_deepspeed:
 	cd Megatron && \
 	apt install -y python3-mpi4py && \
 	python -m pip install --no-cache-dir -r requirements.txt && \
-	python -m pip install DeepSpeed
+	python -m pip install --no-cache-dir DeepSpeed
 
 rocm_megatron_lm:
 	cd Megatron && mkdir -p rocm && cd rocm && \
@@ -297,26 +296,27 @@ else
 	$(eval ARCHS := 70 75 80 86")
 endif
 	$(eval NVCC_GENCODE := "$(foreach arch, $(ARCHS), $(NVCC_GENCODE) -gencode=arch=compute_$(arch),code=sm_$(arch))")
-ifneq (,$(wildcard msccl/executor/msccl-executor-nccl/Makefile))
-	cd ./msccl/executor/msccl-executor-nccl && \
-	make -j ${NUM_MAKE_JOBS} src.build NVCC_GENCODE=$(NVCC_GENCODE) && \
-	cd ../../..
-	mkdir -p $(SB_MICRO_PATH)/lib/msccl-executor-nccl && \
-	cp -r -v ./msccl/executor/msccl-executor-nccl/build/* $(SB_MICRO_PATH)/lib/msccl-executor-nccl/
-endif
-ifneq (,$(wildcard msccl/scheduler/msccl-scheduler/Makefile))
-	cd ./msccl/scheduler/msccl-scheduler && \
-	CXX=nvcc BIN_HOME=$(SB_MICRO_PATH)/lib/msccl-executor-nccl SRC_HOME=../../../msccl/executor/msccl-executor-nccl make -j ${NUM_MAKE_JOBS} && \
-	cd ../../..
-	mkdir -p $(SB_MICRO_PATH)/lib/msccl-scheduler && \
-	cp -r -v ./msccl/scheduler/msccl-scheduler/build/* $(SB_MICRO_PATH)/lib/msccl-scheduler/
-endif
-ifneq (,$(wildcard msccl/tests/msccl-tests-nccl/Makefile))
-	cd ./msccl/tests/msccl-tests-nccl && \
-	make MPI=1 MPI_HOME=$(MPI_HOME) NCCL_HOME=$(SB_MICRO_PATH)/lib/msccl-executor-nccl NVCC_GENCODE=$(NVCC_GENCODE) -j ${NUM_MAKE_JOBS} && cd ../../..
-	mkdir -p $(SB_MICRO_PATH)/bin/msccl-tests-nccl && \
-	cp -r -v ./msccl/tests/msccl-tests-nccl/build/* $(SB_MICRO_PATH)/bin/msccl-tests-nccl/
-endif
+	if [ -f msccl/executor/msccl-executor-nccl/Makefile ]; then \
+		cd ./msccl/executor/msccl-executor-nccl && \
+		make -j ${NUM_MAKE_JOBS} src.build NVCC_GENCODE=$(NVCC_GENCODE) && \
+		cd ../../.. && \
+		mkdir -p $(SB_MICRO_PATH)/lib/msccl-executor-nccl && \
+		cp -r -v ./msccl/executor/msccl-executor-nccl/build/* $(SB_MICRO_PATH)/lib/msccl-executor-nccl/; \
+	fi
+	if [ -f msccl/scheduler/msccl-scheduler/Makefile ]; then \
+		cd ./msccl/scheduler/msccl-scheduler && \
+		CXX=nvcc BIN_HOME=$(SB_MICRO_PATH)/lib/msccl-executor-nccl SRC_HOME=../../../msccl/executor/msccl-executor-nccl make -j ${NUM_MAKE_JOBS} && \
+		cd ../../.. && \
+		mkdir -p $(SB_MICRO_PATH)/lib/msccl-scheduler && \
+		cp -r -v ./msccl/scheduler/msccl-scheduler/build/* $(SB_MICRO_PATH)/lib/msccl-scheduler/; \
+	fi
+	if [ -f msccl/tests/msccl-tests-nccl/Makefile ]; then \
+		cd ./msccl/tests/msccl-tests-nccl && \
+		make MPI=1 MPI_HOME=$(MPI_HOME) NCCL_HOME=$(SB_MICRO_PATH)/lib/msccl-executor-nccl NVCC_GENCODE=$(NVCC_GENCODE) -j ${NUM_MAKE_JOBS} && \
+		cd ../../.. && \
+		mkdir -p $(SB_MICRO_PATH)/bin/msccl-tests-nccl && \
+		cp -r -v ./msccl/tests/msccl-tests-nccl/build/* $(SB_MICRO_PATH)/bin/msccl-tests-nccl/; \
+	fi
 ifeq ($(shell echo $(CUDA_VER)">=12.8" | bc -l), 1)
 	rm -rf ./msccl
 else
