@@ -188,3 +188,19 @@ def test_amd_device_manager_lifecycle():
     bad_rocml.amdsmi_shut_down.side_effect = RuntimeError('rocm gone')
     with mock.patch(f'{_DM_MODULE}.rocml', bad_rocml, create=True):
         manager2.__del__()    # must not raise
+
+
+def test_nvidia_get_visible_device_compute_capability():
+    """The capability of CUDA device 0 comes from a child process; failures return None."""
+    class _NvidiaManager(dm.NvidiaDeviceManager):
+        def __del__(self):
+            pass
+
+    manager = _NvidiaManager.__new__(_NvidiaManager)
+    with mock.patch(f'{_DM_MODULE}.subprocess.run') as run:
+        run.return_value.stdout = '10 7\n'
+        assert manager.get_visible_device_compute_capability() == 10.7
+        assert run.call_args[0][0][1:] == ['-c', dm._CUDA_DEVICE_0_CAPABILITY_SCRIPT]
+
+        run.side_effect = dm.subprocess.CalledProcessError(1, 'python', stderr='cuDeviceGet failed with CUresult 100')
+        assert manager.get_visible_device_compute_capability() is None
