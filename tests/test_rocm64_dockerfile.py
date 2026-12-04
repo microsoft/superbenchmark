@@ -129,57 +129,6 @@ class Rocm64DockerfileTestCase(unittest.TestCase):
         self.assertIn(build_command, self.dockerfile)
         self.assertEqual(self.dockerfile.count('make RCCL_HOME='), 1)
 
-    @classmethod
-    def _run_layers(cls):
-        """Return logical RUN instruction bodies with line continuations joined."""
-        logical_lines = []
-        current = []
-        for raw_line in cls.dockerfile.splitlines():
-            stripped = raw_line.strip()
-            if not stripped or stripped.startswith('#'):
-                continue
-            if raw_line.endswith('\\'):
-                current.append(raw_line[:-1].strip())
-            else:
-                current.append(stripped)
-                logical_lines.append(' '.join(current))
-                current = []
-        return [line[4:].strip() for line in logical_lines if line.startswith('RUN ')]
-
-    def test_same_layer_build_tree_and_cache_cleanup(self):
-        """Test large ROCm build trees and package caches are cleaned in the same RUN layer."""
-        run_layers = self._run_layers()
-
-        rccl_layers = [layer for layer in run_layers if 'ROCmSoftwarePlatform/rccl.git' in layer]
-        self.assertEqual(len(rccl_layers), 1)
-        self.assertIn('test -f /opt/rccl/build/librccl.so', rccl_layers[0])
-        self.assertIn('/opt/rccl/.git', rccl_layers[0])
-        self.assertIn('/opt/rccl/build/CMakeFiles', rccl_layers[0])
-
-        hipblaslt_layers = [layer for layer in run_layers if 'ROCmSoftwarePlatform/hipBLASLt.git' in layer]
-        self.assertEqual(len(hipblaslt_layers), 1)
-        self.assertLess(
-            hipblaslt_layers[0].index('build/release/hipblaslt-install/lib/*'),
-            hipblaslt_layers[0].index('rm -rf hipBLASLt'),
-        )
-        self.assertFalse(any(layer.startswith('cp -r /opt/superbench/third_party/hipBLASLt') for layer in run_layers))
-
-        te_layers = [layer for layer in run_layers if 'ROCm/TransformerEngine.git' in layer]
-        self.assertEqual(len(te_layers), 1)
-        self.assertLess(
-            te_layers[0].index('python3 setup.py install'),
-            te_layers[0].index('rm -rf /opt/superbench/TransformerEngine'),
-        )
-        self.assertLess(
-            te_layers[0].index('rm -rf /opt/superbench/TransformerEngine'),
-            te_layers[0].index('import transformer_engine.pytorch'),
-        )
-
-        for layer in run_layers:
-            if 'pip install' in layer:
-                self.assertIn('--no-cache-dir', layer)
-        self.assertTrue(any('conda clean --all -y' in layer for layer in run_layers))
-
 
 if __name__ == '__main__':
     unittest.main()

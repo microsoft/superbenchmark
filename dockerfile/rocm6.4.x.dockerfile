@@ -160,11 +160,12 @@ RUN cd /opt/ && \
     .. && \
     make -j${NUM_MAKE_JOBS} && \
     test -f /opt/rccl/build/librccl.so && \
-    find /opt/rccl/build -type f \( -name '*.o' -o -name '*.a' -o -name '*.d' \) -delete && \
+    find /opt/rccl/build -type f \( -name '*.o' -o -name '*.d' \) -delete && \
     rm -rf /opt/rccl/.git /opt/rccl/build/CMakeFiles /opt/rccl/build/hipify
 
 # Install AMD SMI Python Library
-RUN apt install amd-smi-lib -y && \
+RUN apt-get update && \
+    apt install amd-smi-lib -y && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* && \
     cd /opt/rocm/share/amd_smi && \
@@ -181,7 +182,8 @@ RUN echo PATH="$PATH" > /etc/environment && \
     echo LD_LIBRARY_PATH="$LD_LIBRARY_PATH" >> /etc/environment && \
     echo SB_MICRO_PATH="$SB_MICRO_PATH" >> /etc/environment
 
-RUN apt install rocm-cmake -y && \
+RUN apt-get update && \
+    apt install rocm-cmake -y && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* && \
     python3 -m pip install --no-cache-dir --upgrade pip wheel "setuptools>=69.0"
@@ -210,7 +212,8 @@ RUN apt-get update && \
 RUN pip install --no-cache-dir "joblib>=1.4.2" && \
     joblib_parallel_py=$(python3 -c 'import joblib, pathlib; print(pathlib.Path(joblib.__file__).resolve().parent / "parallel.py")') && \
     sed -i 's/timeout_control_job = next(iter(self\._jobs_set), None)/timeout_control_job = next(iter(set(self._jobs_set)), None)/' "${joblib_parallel_py}"
-RUN cd third_party && \
+RUN apt-get update && \
+    cd third_party && \
     git clone --depth 1 -b release-staging/rocm-rel-6.4 https://github.com/ROCmSoftwarePlatform/hipBLASLt.git && \
     sed -i 's/host-x86_64-unknown-linux,/host-x86_64-unknown-linux-gnu,/' \
         hipBLASLt/tensilelite/Tensile/BuildCommands/SharedCommands.py && \
@@ -229,7 +232,8 @@ RUN cd third_party && \
     cp -r build/release/hipblaslt-install/lib/* /opt/rocm/lib/ && \
     cp -r build/release/hipblaslt-install/include/* /opt/rocm/include/ && \
     cd /opt/superbench/third_party && \
-    rm -rf hipBLASLt /root/.cache/pip /tmp/*
+    apt-get clean && \
+    rm -rf hipBLASLt /var/lib/apt/lists/* /root/.cache/pip /tmp/*
 RUN cd third_party/Megatron/Megatron-DeepSpeed && \
     git apply ../megatron_deepspeed_rocm6.patch
 
