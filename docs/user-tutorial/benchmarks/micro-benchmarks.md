@@ -96,6 +96,17 @@ INT8 input/output uses INT32 accumulation with FP32 alpha/beta scalars. Block-sc
 uses the implicit unit scalar D scale (a null D-scale pointer); its output block scales are
 specified separately through the D-out scale mode and pointer.
 
+The ROCm `hipblaslt-gemm` benchmark accepts `--in_types` values `fp32`, `fp16` (default),
+`bf16`, `fp8`, and experimental `mxfp4` (FP4 E2M1 inputs with 32-element E8M0 block scaling,
+`--scaleA 3 --scaleB 3`, and FP32 compute/output). `mxfp4` requires AMD Instinct MI455X
+(`gfx1250`), a compatible `hipblaslt-bench`, a dedicated `mxfp4` benchmark instance,
+`--transA T --transB N`, `--initialization` set to `maf2_0`, `hpl`, or `trig_float`,
+`--batch 0`, and `K` divisible by `32` (the default `transA=N` and `initialization=rand_int`
+are rejected). Pass `--mxfp4_max_norm_error <float>` to enforce an optional upper bound on
+`norm_error` in addition to `--verify_strict`. Because `--verify_strict` computes a host CPU
+reference GEMM per problem, specify moderate `--shapes` (for example `130,128,512` and
+`256,256,2048`) rather than the `2048` to `8192` cubed defaults.
+
 By default, the benchmark stops at the first failed datatype/shape command. To probe multiple
 datatypes on a new GPU or CUDA version, add `tolerant_fail: true` under the benchmark's
 `parameters` in the YAML configuration (or pass `--tolerant_fail` on the command line):
@@ -120,10 +131,13 @@ performance measurements.
 
 #### Metrics
 
-| Name                                                      | Unit           | Description                     |
-|-----------------------------------------------------------|----------------|---------------------------------|
-| cublaslt-gemm/${dtype}\_${batch}\_${m}\_${n}\_${k}_flops  | FLOPS (TFLOPS) | TFLOPS of measured GEMM kernel. |
-| hipblaslt-gemm/${dtype}\_${batch}\_${m}\_${n}\_${k}_flops | FLOPS (TFLOPS) | TFLOPS of measured GEMM kernel. |
+| Name                                                               | Unit           | Description                                                               |
+|--------------------------------------------------------------------|----------------|---------------------------------------------------------------------------|
+| cublaslt-gemm/${dtype}\_${batch}\_${m}\_${n}\_${k}_flops           | FLOPS (TFLOPS) | TFLOPS of measured GEMM kernel.                                           |
+| hipblaslt-gemm/${dtype}\_${batch}\_${m}\_${n}\_${k}_flops          | FLOPS (TFLOPS) | TFLOPS of measured GEMM kernel.                                           |
+| hipblaslt-gemm/mxfp4\_${batch}\_${m}\_${n}\_${k}_time              | time (us)      | GPU kernel execution time for MXFP4 GEMM.                                 |
+| hipblaslt-gemm/mxfp4\_${batch}\_${m}\_${n}\_${k}_norm_error        |                | Relative Frobenius norm error of MXFP4 output against the CPU reference.  |
+| hipblaslt-gemm/mxfp4\_${batch}\_${m}\_${n}\_${k}_correctness       |                | Whether MXFP4 numerical verification passed (1 for pass, 0 for failure).  |
 
 ### `cublas-function`
 
