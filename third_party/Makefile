@@ -67,6 +67,7 @@ else
 	cd ./$(TEST_PATH) && make clean && make SMS=$(ARCHS)
 	cp -v ./$(TEST_PATH)/bandwidthTest $(SB_MICRO_PATH)/bin/
 endif
+	rm -rf ./cuda-samples
 endif
 
 # Build nccl-tests.
@@ -86,27 +87,30 @@ else
 	cd ./nccl-tests && make MPI=1 MPI_HOME=$(MPI_HOME) -j
 endif
 	cp -v -r ./nccl-tests/build/* $(SB_MICRO_PATH)/bin/
+	rm -rf ./nccl-tests/build
 endif
 
 # Build perftest.
 # The commit we use is 4bee61f80d9e268fc97eaf40be00409e91d3a19e.
+PERFTEST_CLEAN = make distclean && rm -rf autom4te.cache aclocal.m4 configure config.h.in config.h.in~ Makefile.in m4 compile config.guess config.sub depcomp install-sh ltmain.sh missing
+
 cuda_perftest:
 ifneq (,$(wildcard perftest/autogen.sh))
-	cd perftest && ./autogen.sh && ./configure CUDA_H_PATH=/usr/local/cuda/include/cuda.h --prefix=$(SB_MICRO_PATH) && make -j && make install
+	cd perftest && ./autogen.sh && ./configure CUDA_H_PATH=/usr/local/cuda/include/cuda.h --prefix=$(SB_MICRO_PATH) && make -j && make install && $(PERFTEST_CLEAN)
 endif
 rocm_perftest:
 ifneq (,$(wildcard perftest/autogen.sh))
-	cd perftest && ./autogen.sh && ./configure --enable-rocm --with-rocm=/opt/rocm --prefix=$(SB_MICRO_PATH) && make -j && make install
+	cd perftest && ./autogen.sh && ./configure --enable-rocm --with-rocm=/opt/rocm --prefix=$(SB_MICRO_PATH) && make -j && make install && $(PERFTEST_CLEAN)
 endif
 cpu_perftest:
 ifneq (,$(wildcard perftest/autogen.sh))
-	cd perftest && ./autogen.sh && ./configure --prefix=$(SB_MICRO_PATH) && make -j && make install
+	cd perftest && ./autogen.sh && ./configure --prefix=$(SB_MICRO_PATH) && make -j && make install && $(PERFTEST_CLEAN)
 endif
 
 # Build FIO from commit d83ac9 (fio-3.28 tag).
 fio:
 ifneq (,$(wildcard fio/Makefile))
-	cd ./fio && ./configure --prefix=$(SB_MICRO_PATH) --disable-native && make -j && make install
+	cd ./fio && ./configure --prefix=$(SB_MICRO_PATH) --disable-native && make -j && make install && make distclean && rm -f config.log
 endif
 
 # Build rccl-tests from commit 0039629 of default branch.
@@ -126,6 +130,7 @@ else
 	cd ./rccl-tests && make MPI=1 MPI_HOME=$(MPI_HOME) -j
 endif
 	cp -v -r ./rccl-tests/build/* $(SB_MICRO_PATH)/bin/
+	rm -rf ./rccl-tests/build
 endif
 
 # Build rocblas-bench.
@@ -133,12 +138,14 @@ endif
 # The version we use is the released tag which is consistent with the rocm version in the environment or docker.
 # Since it takes several hours to build, avoid to build again if rocblas-bench exsists.
 rocm_rocblas: sb_micro_path
-	@if [ ! -e $(SB_MICRO_PATH)/bin/rocblas-bench ] && [ -z `which rocblas-bench` ]; then \
+	@set -e; \
+	if [ ! -e $(SB_MICRO_PATH)/bin/rocblas-bench ] && ! command -v rocblas-bench >/dev/null 2>&1; then \
 		if [ -d rocBLAS ]; then rm -rf rocBLAS; fi; \
-		git clone -b ${ROCBLAS_BRANCH} https://github.com/ROCmSoftwarePlatform/rocBLAS.git ./rocBLAS; \
+		git clone --depth 1 -b ${ROCBLAS_BRANCH} https://github.com/ROCmSoftwarePlatform/rocBLAS.git ./rocBLAS; \
 		sed -i 's|#include "gemm.hpp"|#include "Tensile/gemm.hpp"|' rocBLAS/clients/benchmarks/../../library/src/blas3/rocblas_trtri.hpp; \
-		cd ./rocBLAS && ./install.sh --dependencies --clients-only; \
-		cp -v $(SB_MICRO_PATH)/third_party/rocBLAS/build/release/clients/staging/rocblas-bench $(SB_MICRO_PATH)/bin/; \
+		(cd ./rocBLAS && ./install.sh --dependencies --clients-only); \
+		cp -v ./rocBLAS/build/release/clients/staging/rocblas-bench $(SB_MICRO_PATH)/bin/; \
+		rm -rf ./rocBLAS; \
 	fi
 
 # Build hipblaslt-bench.
@@ -158,9 +165,11 @@ rocm_hipblaslt: sb_micro_path
 # The version we use is the released tag which is consistent with the rocm version in the environment or docker.
 
 rocm_bandwidthTest: sb_micro_path
-	git clone -b ${ROCM_VER} https://github.com/ROCm-Developer-Tools/HIP.git
+	if [ -d HIP ]; then rm -rf HIP; fi
+	git clone --depth 1 -b ${ROCM_VER} https://github.com/ROCm-Developer-Tools/HIP.git
 	cd ./HIP/samples/1_Utils/hipBusBandwidth/ && mkdir -p build && cd build && cmake .. && make
 	cp -v ./HIP/samples/1_Utils/hipBusBandwidth/build/hipBusBandwidth $(SB_MICRO_PATH)/bin/
+	rm -rf ./HIP
 
 # Build GPCNET from commit c56fd9.
 # HPC-X 2.50+ removed hpcx-init.sh; if the script exists, source it for mpicc.
@@ -173,6 +182,7 @@ else
 endif
 	cp -v ./GPCNET/network_test $(SB_MICRO_PATH)/bin/
 	cp -v ./GPCNET/network_load_test $(SB_MICRO_PATH)/bin/
+	make -C GPCNET clean
 
 # Build GPU burn from main branch (only branch that exists)
 cuda_gpuburn: sb_micro_path
@@ -180,6 +190,7 @@ ifneq (,$(wildcard gpu-burn/Makefile))
 	cd ./gpu-burn && make
 	cp -v ./gpu-burn/gpu_burn $(SB_MICRO_PATH)/bin/
 	cp -v ./gpu-burn/compare.ptx $(SB_MICRO_PATH)/bin/
+	make -C ./gpu-burn clean
 endif
 
 # Build HPL from main branch
@@ -196,13 +207,16 @@ ifneq (,$(wildcard hpl-tests/Makefile))
 	cp -v ./hpl-tests/hpl_run.sh $(SB_MICRO_PATH)/bin/
 	cp -v ./hpl-tests/bindmem.sh $(SB_MICRO_PATH)/bin/
 	cp -v ./hpl-tests/template_hpl.dat $(SB_MICRO_PATH)/bin/
+	rm -rf ./hpl-tests/hpl-2.3 ./hpl-tests/hpl-2.3.tar.gz
 endif
 
 # Build STREAM
 cpu_stream: sb_micro_path
 ifneq (,$(wildcard stream-tests/Makefile))
 	cd ./stream-tests && make all
+	rm -f ./stream-tests/stream.c
 	cp -v ./stream-tests/stream* $(SB_MICRO_PATH)/bin/
+	make -C ./stream-tests clean
 endif
 
 # Build AMD Encoder Latency Test
@@ -234,11 +248,14 @@ rocm_megatron_lm:
 		git clone -b rocm_dev https://github.com/ROCm/Megatron-LM.git ; \
 	fi
 	cp Megatron/rocm/Megatron-LM/examples/deepseek_v2/pretrain_deepseek.py Megatron/rocm/Megatron-LM/
+	rm -rf ./grouped_gemm && \
 	git clone https://github.com/caaatch22/grouped_gemm.git &&\
 		cd grouped_gemm &&\
 		git checkout 8a9b438 &&\
 		git submodule update --init --recursive &&\
-		pip install .
+		pip install --no-cache-dir . &&\
+		cd .. &&\
+		rm -rf ./grouped_gemm
 
 # Instal apex of ROCm due to dependency of Megatron
 apex_rocm:
@@ -258,7 +275,8 @@ apex_rocm:
 	elif [ "$$(expr $(TORCH_MAJOR_VERSION) == 1)" -eq 1 ]; then \
 		git checkout release/1.0.0 ; \
 	fi
-	pip install -v --disable-pip-version-check --no-build-isolation --config-settings "--build-option=--cpp_ext" --config-settings "--build-option=--cuda_ext" ./apex
+	pip install -v --no-cache-dir --disable-pip-version-check --no-build-isolation --config-settings "--build-option=--cpp_ext" --config-settings "--build-option=--cuda_ext" ./apex && \
+	rm -rf ./apex
 
 # Build MSCCL for CUDA
 cuda_msccl: sb_micro_path
@@ -299,6 +317,13 @@ ifneq (,$(wildcard msccl/tests/msccl-tests-nccl/Makefile))
 	mkdir -p $(SB_MICRO_PATH)/bin/msccl-tests-nccl && \
 	cp -r -v ./msccl/tests/msccl-tests-nccl/build/* $(SB_MICRO_PATH)/bin/msccl-tests-nccl/
 endif
+ifeq ($(shell echo $(CUDA_VER)">=12.8" | bc -l), 1)
+	rm -rf ./msccl
+else
+	rm -rf ./msccl/executor/msccl-executor-nccl/build \
+		./msccl/scheduler/msccl-scheduler/build \
+		./msccl/tests/msccl-tests-nccl/build
+endif
 
 # Build nvbandwidth.
 nvbandwidth: sb_micro_path
@@ -313,9 +338,17 @@ ifeq ($(shell printf '%s\n' "13.5" "$(CUDA_VER)" | sort -V | head -n1),13.5)
 			-DCMAKE_CUDA_ARCHITECTURES="100;103;107" && \
 		cmake --build build --parallel $(NUM_MAKE_JOBS)
 	cp -v ./nvbandwidth/build/nvbandwidth $(SB_MICRO_PATH)/bin
+	rm -rf ./nvbandwidth
 else
-	cd ./nvbandwidth && git apply ../nvbandwidth.patch && cp ../nvbandwidth_testcases_patched.h ./testcases_patched.h && cmake . && make && cd ..
-	cp -v ./nvbandwidth/nvbandwidth $(SB_MICRO_PATH)/bin
+	cd ./nvbandwidth && \
+		git apply ../nvbandwidth.patch && \
+		cp ../nvbandwidth_testcases_patched.h ./testcases_patched.h && \
+		cmake -S . -B build && \
+		cmake --build build $(if $(strip $(NUM_MAKE_JOBS)),--parallel $(NUM_MAKE_JOBS),)
+	cp -v ./nvbandwidth/build/nvbandwidth $(SB_MICRO_PATH)/bin
+	cd ./nvbandwidth && \
+		git apply -R ../nvbandwidth.patch && \
+		rm -rf build testcases_patched.h
 endif
 
 # Build nvbench
@@ -350,4 +383,6 @@ endif
 	-DCMAKE_BUILD_TYPE=Release					\
 	.. &&										 \
 	make -j $(NUM_MAKE_JOBS) &&				   \
-	make install
+	make install &&							   \
+	cd ../.. &&								   \
+	rm -rf ./nvbench/build
