@@ -225,8 +225,13 @@ megatron_lm:
 megatron_deepspeed:
 	cd Megatron && \
 	apt install -y python3-mpi4py && \
-	python -m pip install --no-cache-dir -r requirements.txt && \
-	python -m pip install DeepSpeed
+	torch_constraint=$$(mktemp) && \
+	python -m pip list --format=freeze | grep -Ei '^torch==' > "$$torch_constraint" && \
+	test -s "$$torch_constraint" && \
+	if grep -Eq '^torch==1\.' "$$torch_constraint"; then deepspeed_spec='DeepSpeed<0.19.1'; else deepspeed_spec='DeepSpeed'; fi && \
+	python -m pip install --no-cache-dir -c "$$torch_constraint" -r requirements.txt && \
+	python -m pip install --no-cache-dir -c "$$torch_constraint" "$$deepspeed_spec" && \
+	rm -f "$$torch_constraint"
 
 rocm_megatron_lm:
 	cd Megatron && mkdir -p rocm && cd rocm && \
