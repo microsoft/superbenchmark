@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(globalThis.webpackChunksuperbench_website)?globalThis.webpackChunksuperbench_website:globalThis.webpackChunksuperbench_website=[]).push([[1903],{1912(e){e.exports=JSON.parse('{"blogBasePath":"/superbenchmark/blog","blogTitle":"Blog","authorsListPath":"/superbenchmark/blog/authors"}')}}]);

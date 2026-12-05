@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<rss version="2.0">
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
     <channel>
         <title>SuperBench Blog</title>
         <link>https://microsoft.github.io/superbenchmark/blog</link>
@@ -7,89 +7,727 @@
         <lastBuildDate>Wed, 06 Aug 2025 00:00:00 GMT</lastBuildDate>
         <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
         <generator>https://github.com/jpmonette/feed</generator>
+        <language>en</language>
         <item>
             <title><![CDATA[Releasing SuperBench v0.12]]></title>
             <link>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.12</link>
-            <guid>release-sb-v0.12</guid>
+            <guid>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.12</guid>
             <pubDate>Wed, 06 Aug 2025 00:00:00 GMT</pubDate>
             <description><![CDATA[We are very happy to announce that SuperBench 0.12.0 version is officially released today!]]></description>
+            <content:encoded><![CDATA[<p>We are very happy to announce that <strong>SuperBench 0.12.0 version</strong> is officially released today!</p>
+<p>You can install and try SuperBench by following the <a href="https://microsoft.github.io/superbenchmark/docs/getting-started/installation" target="_blank" rel="noopener noreferrer" class="">Getting Started Tutorial</a>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-0120-release-notes">SuperBench 0.12.0 Release Notes<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.12#superbench-0120-release-notes" class="hash-link" aria-label="Direct link to SuperBench 0.12.0 Release Notes" title="Direct link to SuperBench 0.12.0 Release Notes" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-improvements">SuperBench Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.12#superbench-improvements" class="hash-link" aria-label="Direct link to SuperBench Improvements" title="Direct link to SuperBench Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Optimized cutlass build process for faster builds and smaller binaries.</li>
+<li class="">Improve image build pipeline.</li>
+<li class="">Add support for arm64 builds.</li>
+<li class="">Upgrade pipeline dependencies.</li>
+<li class="">Fix SuperBench installation and code lint issues.</li>
+<li class="">Update Flake8 repository.</li>
+<li class="">Add support for the latest Python versions.</li>
+<li class="">Enhance error handling for <code>pkg_resources</code> imports.</li>
+<li class="">Update ROCm image build labels.</li>
+<li class="">Add CUDA 12.8 and CUDA 12.9 support.</li>
+<li class="">Consolidate multi-architecture Docker images.</li>
+<li class="">Upgrade runner OS to latest version.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="micro-benchmark-improvements">Micro-benchmark Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.12#micro-benchmark-improvements" class="hash-link" aria-label="Direct link to Micro-benchmark Improvements" title="Direct link to Micro-benchmark Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Add general CPU bandwidth and latency benchmarks.</li>
+<li class="">Add nvbandwidth build process and benchmarks.</li>
+<li class="">Add architecture support for 10.0 in gemm-flops.</li>
+<li class="">Add GPU Stream micro benchmark.</li>
+<li class="">Add FP4 GEMM FLOPS support in <code>cublaslt_gemm</code> benchmark.</li>
+<li class="">Add Grace CPU support for CPU Stream benchmark.</li>
+<li class="">Revise CPU Stream benchmark.</li>
+<li class="">Fix NUMA error on Grace CPU in gpu-copy benchmark.</li>
+<li class="">Bump onnxruntime-gpu dependency from 1.10.0 to 1.12.0.</li>
+<li class="">Fix stderr message in gpu-copy benchmark.</li>
+<li class="">Fix TensorRT inference parsing.</li>
+<li class="">Handle N/A values in nvbandwidth benchmark.</li>
+<li class="">Avoid unintended nvbandwidth function calls in all benchmarks.</li>
+<li class="">Support CUDA arch flag and autotuning in <code>cublaslt</code> GEMM.</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="model-benchmark-improvements">Model-benchmark Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.12#model-benchmark-improvements" class="hash-link" aria-label="Direct link to Model-benchmark Improvements" title="Direct link to Model-benchmark Improvements" translate="no">​</a></h2>
+<ul>
+<li class="">Add LLaMA-2 model benchmarks.</li>
+<li class="">Add Mixture of Experts model benchmarks.</li>
+<li class="">Add DeepSeek inference benchmark (AMD GPU).</li>
+<li class="">Fix typos in documentation and code.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="result-analysis">Result Analysis<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.12#result-analysis" class="hash-link" aria-label="Direct link to Result Analysis" title="Direct link to Result Analysis" translate="no">​</a></h3>
+<ul>
+<li class="">Enhance logging for diagnosis rule baseline errors.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="documentation-updates">Documentation Updates<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.12#documentation-updates" class="hash-link" aria-label="Direct link to Documentation Updates" title="Direct link to Documentation Updates" translate="no">​</a></h3>
+<ul>
+<li class="">Update CODEOWNERS file.</li>
+</ul>]]></content:encoded>
+            <category>superbench</category>
+            <category>announcement</category>
+            <category>release</category>
         </item>
         <item>
             <title><![CDATA[Releasing SuperBench v0.11]]></title>
             <link>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.11</link>
-            <guid>release-sb-v0.11</guid>
+            <guid>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.11</guid>
             <pubDate>Fri, 20 Sep 2024 00:00:00 GMT</pubDate>
             <description><![CDATA[We are very happy to announce that SuperBench 0.11.0 version is officially released today!]]></description>
+            <content:encoded><![CDATA[<p>We are very happy to announce that <strong>SuperBench 0.11.0 version</strong> is officially released today!</p>
+<p>You can install and try superbench by following <a href="https://microsoft.github.io/superbenchmark/docs/getting-started/installation" target="_blank" rel="noopener noreferrer" class="">Getting Started Tutorial</a>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-0110-release-notes">SuperBench 0.11.0 Release Notes<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.11#superbench-0110-release-notes" class="hash-link" aria-label="Direct link to SuperBench 0.11.0 Release Notes" title="Direct link to SuperBench 0.11.0 Release Notes" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-improvements">SuperBench Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.11#superbench-improvements" class="hash-link" aria-label="Direct link to SuperBench Improvements" title="Direct link to SuperBench Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Add CUDA 12.4 dockerfile.</li>
+<li class="">Upgrade nccl version to v2.23.4 and install ucx v1.16.0 in cuda 12.4 dockefile.</li>
+<li class="">Fix MSCCL build error in CUDA12.4 docker build pipeline.</li>
+<li class="">Add ROCm6.2 dockerfile.</li>
+<li class="">Update hpcx link in cuda11.1 dockerfile to fix docker build failure.</li>
+<li class="">Improve document (Fix metrics name and typos in user tutorial, add BibTeX in README and repo).</li>
+<li class="">Limit protobuf version to be 3.20.x to fix onnxruntime dependency error.</li>
+<li class="">Update omegaconf version to 2.3.0 and fix issues caused by omegaconf version update.</li>
+<li class="">Fix MSCCL build error in CUDA12.4 docker build pipeline.</li>
+<li class="">Update Docker Exec Command for Persistent HPCX Environment.</li>
+<li class="">Fix cuda 12.2 dockerfile LD_LIBRARY_PATH issue.</li>
+<li class="">Use types-setuptools to replace types-pkg_resources.</li>
+<li class="">Add configuration for NDv5 H100 and AMD MI300x.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="micro-benchmark-improvements">Micro-benchmark Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.11#micro-benchmark-improvements" class="hash-link" aria-label="Direct link to Micro-benchmark Improvements" title="Direct link to Micro-benchmark Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Add hipblasLt tuning to dist-inference cpp implementation.</li>
+<li class="">Add support for NVIDIA L4/L40/L40s GPUs in gemm-flops.</li>
+<li class="">Upgrade mlc to v3.11.</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="model-benchmark-improvements">Model-benchmark Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.11#model-benchmark-improvements" class="hash-link" aria-label="Direct link to Model-benchmark Improvements" title="Direct link to Model-benchmark Improvements" translate="no">​</a></h2>
+<ul>
+<li class="">Support FP8 transformer model training in ROCm6.2 dockerfile.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="result-analysis">Result Analysis<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.11#result-analysis" class="hash-link" aria-label="Direct link to Result Analysis" title="Direct link to Result Analysis" translate="no">​</a></h3>
+<ul>
+<li class="">Fix bug of failure test and warning of pandas in data diagnosis.</li>
+</ul>]]></content:encoded>
+            <category>superbench</category>
+            <category>announcement</category>
+            <category>release</category>
         </item>
         <item>
             <title><![CDATA[Releasing SuperBench v0.10]]></title>
             <link>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.10</link>
-            <guid>release-sb-v0.10</guid>
+            <guid>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.10</guid>
             <pubDate>Sun, 31 Dec 2023 00:00:00 GMT</pubDate>
             <description><![CDATA[We are very happy to announce that SuperBench 0.10.0 version is officially released today!]]></description>
+            <content:encoded><![CDATA[<p>We are very happy to announce that <strong>SuperBench 0.10.0 version</strong> is officially released today!</p>
+<p>You can install and try superbench by following <a href="https://microsoft.github.io/superbenchmark/docs/getting-started/installation" target="_blank" rel="noopener noreferrer" class="">Getting Started Tutorial</a>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-0100-release-notes">SuperBench 0.10.0 Release Notes<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.10#superbench-0100-release-notes" class="hash-link" aria-label="Direct link to SuperBench 0.10.0 Release Notes" title="Direct link to SuperBench 0.10.0 Release Notes" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-improvements">SuperBench Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.10#superbench-improvements" class="hash-link" aria-label="Direct link to SuperBench Improvements" title="Direct link to SuperBench Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Support monitoring for AMD GPUs.</li>
+<li class="">Support ROCm 5.7 and ROCm 6.0 dockerfile.</li>
+<li class="">Add MSCCL support for Nvidia GPU.</li>
+<li class="">Fix NUMA domains swap issue in NDv4 topology file.</li>
+<li class="">Add NDv5 topo file.</li>
+<li class="">Fix NCCL and NCCL-test to 2.18.3 for hang issue in CUDA 12.2.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="micro-benchmark-improvements">Micro-benchmark Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.10#micro-benchmark-improvements" class="hash-link" aria-label="Direct link to Micro-benchmark Improvements" title="Direct link to Micro-benchmark Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Add HPL random generator to gemm-flops with ROCm.</li>
+<li class="">Add DirectXGPURenderFPS benchmark to measure the FPS of rendering simple frames.</li>
+<li class="">Add HWDecoderFPS benchmark to measure the FPS of hardware decoder performance.</li>
+<li class="">Update Docker image for H100 support.</li>
+<li class="">Update MLC version into 3.10 for CUDA/ROCm dockerfile.</li>
+<li class="">Bug fix for GPU Burn test.</li>
+<li class="">Support INT8 in cublaslt function.</li>
+<li class="">Add hipBLASLt function benchmark.</li>
+<li class="">Support cpu-gpu and gpu-cpu in ib-validation.</li>
+<li class="">Support graph mode in NCCL/RCCL benchmarks for latency metrics.</li>
+<li class="">Support cpp implementation in distributed inference benchmark.</li>
+<li class="">Add O2 option for gpu copy ROCm build.</li>
+<li class="">Support different hipblasLt data types in dist inference.</li>
+<li class="">Support in-place in NCCL/RCCL benchmark.</li>
+<li class="">Support data type option in NCCL/RCCL benchmark.</li>
+<li class="">Improve P2P performance with fine-grained GPU memory in GPU-copy test for AMD GPUs.</li>
+<li class="">Update hipblaslt GEMM metric unit to tflops.</li>
+<li class="">Support FP8 for hipblaslt benchmark.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="model-benchmark-improvements">Model Benchmark Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.10#model-benchmark-improvements" class="hash-link" aria-label="Direct link to Model Benchmark Improvements" title="Direct link to Model Benchmark Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Change torch.distributed.launch to torchrun.</li>
+<li class="">Support Megatron-LM/Megatron-Deepspeed GPT pretrain benchmark.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="result-analysis">Result Analysis<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.10#result-analysis" class="hash-link" aria-label="Direct link to Result Analysis" title="Direct link to Result Analysis" translate="no">​</a></h3>
+<ul>
+<li class="">Support baseline generation from multiple nodes.</li>
+</ul>]]></content:encoded>
+            <category>superbench</category>
+            <category>announcement</category>
+            <category>release</category>
         </item>
         <item>
             <title><![CDATA[Releasing SuperBench v0.9]]></title>
             <link>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.9</link>
-            <guid>release-sb-v0.9</guid>
+            <guid>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.9</guid>
             <pubDate>Tue, 25 Jul 2023 00:00:00 GMT</pubDate>
             <description><![CDATA[We are very happy to announce that SuperBench 0.9.0 version is officially released today!]]></description>
+            <content:encoded><![CDATA[<p>We are very happy to announce that <strong>SuperBench 0.9.0 version</strong> is officially released today!</p>
+<p>You can install and try superbench by following <a href="https://microsoft.github.io/superbenchmark/docs/getting-started/installation" target="_blank" rel="noopener noreferrer" class="">Getting Started Tutorial</a>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-090-release-notes">SuperBench 0.9.0 Release Notes<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.9#superbench-090-release-notes" class="hash-link" aria-label="Direct link to SuperBench 0.9.0 Release Notes" title="Direct link to SuperBench 0.9.0 Release Notes" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-improvement">SuperBench Improvement<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.9#superbench-improvement" class="hash-link" aria-label="Direct link to SuperBench Improvement" title="Direct link to SuperBench Improvement" translate="no">​</a></h3>
+<ul>
+<li class="">Support Ctrl+C and interrupt to stop all SuperBench testing.</li>
+<li class="">Support Windows Docker for VDI/Gaming GPU.</li>
+<li class="">Support DirectX platform for Nvidia and AMD GPU.</li>
+<li class="">Add System Config Info feature in SB runner to support distributed collection.</li>
+<li class="">Support DirectX test pipeline.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="micro-benchmark-improvement">Micro-benchmark Improvement<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.9#micro-benchmark-improvement" class="hash-link" aria-label="Direct link to Micro-benchmark Improvement" title="Direct link to Micro-benchmark Improvement" translate="no">​</a></h3>
+<ul>
+<li class="">Add DirectXGPUCopyBw Benchmark to measure HtoD/DtoH bandwidth by DirectX.</li>
+<li class="">Add DirectXGPUCoreFLops Benchmark to measure peak FLOPS by DirectX..</li>
+<li class="">Add DirectXGPUMemBw Benchmark to measure GPU memory bandwidth by DirectX..</li>
+<li class="">Add DirectXVCNEncodingLatency Benchmark to measure the VCN hardware encoding latency on AMD graphic GPUs.</li>
+<li class="">Support best algorithm selection in cudnn-function microbenchmark.</li>
+<li class="">Revise step time collection in distributed inference benchmark.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="model-benchmark-improvement">Model Benchmark Improvement<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.9#model-benchmark-improvement" class="hash-link" aria-label="Direct link to Model Benchmark Improvement" title="Direct link to Model Benchmark Improvement" translate="no">​</a></h3>
+<ul>
+<li class="">Fix early stop logic due to num_steps in model benchmarks.</li>
+<li class="">Support TensorRT models on Nvidia H100.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="documentation">Documentation<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.9#documentation" class="hash-link" aria-label="Direct link to Documentation" title="Direct link to Documentation" translate="no">​</a></h3>
+<ul>
+<li class="">Improve documentation for System Config Info.</li>
+<li class="">Update outdate references.</li>
+</ul>]]></content:encoded>
+            <category>superbench</category>
+            <category>announcement</category>
+            <category>release</category>
         </item>
         <item>
             <title><![CDATA[Releasing SuperBench v0.8]]></title>
             <link>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.8</link>
-            <guid>release-sb-v0.8</guid>
+            <guid>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.8</guid>
             <pubDate>Fri, 14 Apr 2023 00:00:00 GMT</pubDate>
             <description><![CDATA[We are very happy to announce that SuperBench 0.8.0 version is officially released today!]]></description>
+            <content:encoded><![CDATA[<p>We are very happy to announce that <strong>SuperBench 0.8.0 version</strong> is officially released today!</p>
+<p>You can install and try superbench by following <a href="https://microsoft.github.io/superbenchmark/docs/getting-started/installation" target="_blank" rel="noopener noreferrer" class="">Getting Started Tutorial</a>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-080-release-notes">SuperBench 0.8.0 Release Notes<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.8#superbench-080-release-notes" class="hash-link" aria-label="Direct link to SuperBench 0.8.0 Release Notes" title="Direct link to SuperBench 0.8.0 Release Notes" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-improvements">SuperBench Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.8#superbench-improvements" class="hash-link" aria-label="Direct link to SuperBench Improvements" title="Direct link to SuperBench Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Support SuperBench Executor running on Windows.</li>
+<li class="">Remove fixed rccl version in rocm5.1.x docker file.</li>
+<li class="">Upgrade networkx version to fix installation compatibility issue.</li>
+<li class="">Pin setuptools version to v65.7.0.</li>
+<li class="">Limit ansible_runner version for Python 3.6.</li>
+<li class="">Support cgroup V2 when read system metrics in monitor.</li>
+<li class="">Fix analyzer bug in Python 3.8 due to pandas api change.</li>
+<li class="">Collect real-time GPU power in monitor.</li>
+<li class="">Remove unreachable condition when write host list in mpi mode.</li>
+<li class="">Upgrade Docker image with cuda12.1, nccl 2.17.1-1, hpcx v2.14, and mlc 3.10.</li>
+<li class="">Fix wrong unit of cpu-memory-bw-latency in document.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="micro-benchmark-improvements">Micro-benchmark Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.8#micro-benchmark-improvements" class="hash-link" aria-label="Direct link to Micro-benchmark Improvements" title="Direct link to Micro-benchmark Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Add STREAM benchmark for sustainable memory bandwidth and the corresponding computation rate.</li>
+<li class="">Add HPL Benchmark for HPC Linpack Benchmark.</li>
+<li class="">Support flexible warmup and non-random data initialization in cublas-benchmark.</li>
+<li class="">Support error tolerance in micro-benchmark for CuDNN function.</li>
+<li class="">Add distributed inference benchmark.</li>
+<li class="">Support tensor core precisions (e.g., FP8) and batch/shape range in cublaslt gemm.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="model-benchmark-improvements">Model Benchmark Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.8#model-benchmark-improvements" class="hash-link" aria-label="Direct link to Model Benchmark Improvements" title="Direct link to Model Benchmark Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Fix torch.dist init issue with multiple models.</li>
+<li class="">Support TE FP8 in BERT/GPT2 model.</li>
+<li class="">Add num_workers configurations in model benchmark.</li>
+</ul>]]></content:encoded>
+            <category>superbench</category>
+            <category>announcement</category>
+            <category>release</category>
         </item>
         <item>
             <title><![CDATA[Releasing SuperBench v0.7]]></title>
             <link>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.7</link>
-            <guid>release-sb-v0.7</guid>
+            <guid>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.7</guid>
             <pubDate>Fri, 20 Jan 2023 00:00:00 GMT</pubDate>
             <description><![CDATA[We are very happy to announce that SuperBench 0.7.0 version is officially released today!]]></description>
+            <content:encoded><![CDATA[<p>We are very happy to announce that <strong>SuperBench 0.7.0 version</strong> is officially released today!</p>
+<p>You can install and try superbench by following <a href="https://microsoft.github.io/superbenchmark/docs/getting-started/installation" target="_blank" rel="noopener noreferrer" class="">Getting Started Tutorial</a>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-070-release-notes">SuperBench 0.7.0 Release Notes<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.7#superbench-070-release-notes" class="hash-link" aria-label="Direct link to SuperBench 0.7.0 Release Notes" title="Direct link to SuperBench 0.7.0 Release Notes" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-improvement">SuperBench Improvement<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.7#superbench-improvement" class="hash-link" aria-label="Direct link to SuperBench Improvement" title="Direct link to SuperBench Improvement" translate="no">​</a></h3>
+<ul>
+<li class="">Support non-zero return code when "sb deploy" or "sb run" fails in Ansible.</li>
+<li class="">Support log flushing to the result file during runtime.</li>
+<li class="">Update version to include revision hash and date.</li>
+<li class="">Support "pattern" in mpi mode to run tasks in parallel.</li>
+<li class="">Support topo-aware, all-pair, and K-batch pattern in mpi mode.</li>
+<li class="">Fix Transformers version to avoid Tensorrt failure.</li>
+<li class="">Add CUDA11.8 Docker image for NVIDIA arch90 GPUs.</li>
+<li class="">Support "sb deploy" without pulling image.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="micro-benchmark-improvements">Micro-benchmark Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.7#micro-benchmark-improvements" class="hash-link" aria-label="Direct link to Micro-benchmark Improvements" title="Direct link to Micro-benchmark Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Support list of custom config string in cudnn-functions and cublas-functions.</li>
+<li class="">Support correctness check in cublas-functions.</li>
+<li class="">Support GEMM-FLOPS for NVIDIA arch90 GPUs.</li>
+<li class="">Support cuBLASLt FP16 and FP8 GEMM.</li>
+<li class="">Add wait time option to resolve mem-bw unstable issue.</li>
+<li class="">Fix bug for incorrect datatype judgement in cublas-function source code.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="model-benchmark-improvements">Model Benchmark Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.7#model-benchmark-improvements" class="hash-link" aria-label="Direct link to Model Benchmark Improvements" title="Direct link to Model Benchmark Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Support FP8 in BERT model training.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="distributed-benchmark-improvements">Distributed Benchmark Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.7#distributed-benchmark-improvements" class="hash-link" aria-label="Direct link to Distributed Benchmark Improvements" title="Direct link to Distributed Benchmark Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Support pair-wise pattern in IB validation benchmark.</li>
+<li class="">Support topo-aware, pair-wise, and K-batch pattern in nccl-bw benchmark.</li>
+</ul>]]></content:encoded>
+            <category>superbench</category>
+            <category>announcement</category>
+            <category>release</category>
         </item>
         <item>
             <title><![CDATA[Releasing SuperBench v0.6]]></title>
             <link>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.6</link>
-            <guid>release-sb-v0.6</guid>
+            <guid>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.6</guid>
             <pubDate>Thu, 01 Sep 2022 00:00:00 GMT</pubDate>
             <description><![CDATA[We are very happy to announce that SuperBench 0.6.0 version is officially released today!]]></description>
+            <content:encoded><![CDATA[<p>We are very happy to announce that <strong>SuperBench 0.6.0 version</strong> is officially released today!</p>
+<p>You can install and try superbench by following <a href="https://microsoft.github.io/superbenchmark/docs/getting-started/installation" target="_blank" rel="noopener noreferrer" class="">Getting Started Tutorial</a>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-060-release-notes">SuperBench 0.6.0 Release Notes<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.6#superbench-060-release-notes" class="hash-link" aria-label="Direct link to SuperBench 0.6.0 Release Notes" title="Direct link to SuperBench 0.6.0 Release Notes" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-improvement">SuperBench Improvement<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.6#superbench-improvement" class="hash-link" aria-label="Direct link to SuperBench Improvement" title="Direct link to SuperBench Improvement" translate="no">​</a></h3>
+<ul>
+<li class="">Support running on host directly without Docker.</li>
+<li class="">Support running <code>sb</code> command inside docker image.</li>
+<li class="">Support ROCm 5.1.1.</li>
+<li class="">Support ROCm 5.1.3.</li>
+<li class="">Fix bugs in data diagnosis.</li>
+<li class="">Fix cmake and build issues.</li>
+<li class="">Support automatic configuration yaml selection on Azure VM.</li>
+<li class="">Refine error message when GPU is not detected.</li>
+<li class="">Add return code for Timeout.</li>
+<li class="">Update Dockerfile for NCCL/RCCL version, tag name, and verbose output.</li>
+<li class="">Support node_num=1 in mpi mode.</li>
+<li class="">Update Python setup for require packages.</li>
+<li class="">Enhance parameter parsing to allow spaces in value.</li>
+<li class="">Support NO_COLOR for SuperBench output.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="micro-benchmark-improvements">Micro-benchmark Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.6#micro-benchmark-improvements" class="hash-link" aria-label="Direct link to Micro-benchmark Improvements" title="Direct link to Micro-benchmark Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Fix issues in ib loopback benchmark.</li>
+<li class="">Fix stability issue in ib loopback benchmark.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="distributed-benchmark-improvements">Distributed Benchmark Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.6#distributed-benchmark-improvements" class="hash-link" aria-label="Direct link to Distributed Benchmark Improvements" title="Direct link to Distributed Benchmark Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Enhance pair-wise IB benchmark.</li>
+<li class="">Bug Fix in IB benchmark.</li>
+<li class="">Support topology-aware IB benchmark.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="data-diagnosis-and-analysis">Data Diagnosis and Analysis<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.6#data-diagnosis-and-analysis" class="hash-link" aria-label="Direct link to Data Diagnosis and Analysis" title="Direct link to Data Diagnosis and Analysis" translate="no">​</a></h3>
+<ul>
+<li class="">Add failure check function in data_diagnosis.py.</li>
+<li class="">Support JSON and JSONL in Diagnosis.</li>
+<li class="">Add support to store values of metrics in data diagnosis.</li>
+<li class="">Support exit code of sb result diagnosis.</li>
+<li class="">Format int type and unify empty value to N/A in diagnosis output files.</li>
+</ul>]]></content:encoded>
+            <category>superbench</category>
+            <category>announcement</category>
+            <category>release</category>
         </item>
         <item>
             <title><![CDATA[Releasing SuperBench v0.5]]></title>
             <link>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.5</link>
-            <guid>release-sb-v0.5</guid>
+            <guid>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.5</guid>
             <pubDate>Thu, 28 Apr 2022 00:00:00 GMT</pubDate>
             <description><![CDATA[We are very happy to announce that SuperBench 0.5.0 version is officially released today!]]></description>
+            <content:encoded><![CDATA[<p>We are very happy to announce that <strong>SuperBench 0.5.0 version</strong> is officially released today!</p>
+<p>You can install and try superbench by following <a href="https://microsoft.github.io/superbenchmark/docs/getting-started/installation" target="_blank" rel="noopener noreferrer" class="">Getting Started Tutorial</a>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-050-release-notes">SuperBench 0.5.0 Release Notes<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.5#superbench-050-release-notes" class="hash-link" aria-label="Direct link to SuperBench 0.5.0 Release Notes" title="Direct link to SuperBench 0.5.0 Release Notes" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="micro-benchmark-improvements">Micro-benchmark Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.5#micro-benchmark-improvements" class="hash-link" aria-label="Direct link to Micro-benchmark Improvements" title="Direct link to Micro-benchmark Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Support NIC only NCCL bandwidth benchmark on single node in NCCL/RCCL bandwidth test.</li>
+<li class="">Support bi-directional bandwidth benchmark in GPU copy bandwidth test.</li>
+<li class="">Support data checking in GPU copy bandwidth test.</li>
+<li class="">Update rccl-tests submodule to fix divide by zero error.</li>
+<li class="">Add GPU-Burn micro-benchmark.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="model-benchmark-improvements">Model-benchmark Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.5#model-benchmark-improvements" class="hash-link" aria-label="Direct link to Model-benchmark Improvements" title="Direct link to Model-benchmark Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Sync results on root rank for e2e model benchmarks in distributed mode.</li>
+<li class="">Support customized <code>env</code> in local and torch.distributed mode.</li>
+<li class="">Add support for pytorch&gt;=1.9.0.</li>
+<li class="">Keep BatchNorm as fp32 for pytorch cnn models cast to fp16.</li>
+<li class="">Remove FP16 samples type converting time.</li>
+<li class="">Support FAMBench.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="inference-benchmark-improvements">Inference Benchmark Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.5#inference-benchmark-improvements" class="hash-link" aria-label="Direct link to Inference Benchmark Improvements" title="Direct link to Inference Benchmark Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Revise the default setting for inference benchmark.</li>
+<li class="">Add percentile metrics for inference benchmarks.</li>
+<li class="">Support T4 and A10 in GEMM benchmark.</li>
+<li class="">Add configuration with inference benchmark.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="other-improvements">Other Improvements<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.5#other-improvements" class="hash-link" aria-label="Direct link to Other Improvements" title="Direct link to Other Improvements" translate="no">​</a></h3>
+<ul>
+<li class="">Add command to support listing all optional parameters for benchmarks.</li>
+<li class="">Unify benchmark naming convention and support multiple tests with same benchmark and different parameters/options in one configuration file.</li>
+<li class="">Support timeout to detect the benchmark failure and stop the process automatically.</li>
+<li class="">Add rocm5.0 dockerfile.</li>
+<li class="">Improve output interface.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="data-diagnosis-and-analysis">Data Diagnosis and Analysis<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.5#data-diagnosis-and-analysis" class="hash-link" aria-label="Direct link to Data Diagnosis and Analysis" title="Direct link to Data Diagnosis and Analysis" translate="no">​</a></h3>
+<ul>
+<li class="">Support multi-benchmark check.</li>
+<li class="">Support result summary in md, html and excel formats.</li>
+<li class="">Support data diagnosis in md and html formats.</li>
+<li class="">Support result output for all nodes in data diagnosis.</li>
+</ul>]]></content:encoded>
+            <category>superbench</category>
+            <category>announcement</category>
+            <category>release</category>
         </item>
         <item>
             <title><![CDATA[Releasing SuperBench v0.4]]></title>
             <link>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.4</link>
-            <guid>release-sb-v0.4</guid>
+            <guid>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.4</guid>
             <pubDate>Fri, 24 Dec 2021 00:00:00 GMT</pubDate>
             <description><![CDATA[We are very happy to announce that SuperBench 0.4.0 version is officially released today!]]></description>
+            <content:encoded><![CDATA[<p>We are very happy to announce that <strong>SuperBench 0.4.0 version</strong> is officially released today!</p>
+<p>You can install and try superbench by following <a href="https://microsoft.github.io/superbenchmark/docs/getting-started/installation" target="_blank" rel="noopener noreferrer" class="">Getting Started Tutorial</a>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-040-release-notes">SuperBench 0.4.0 Release Notes<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.4#superbench-040-release-notes" class="hash-link" aria-label="Direct link to SuperBench 0.4.0 Release Notes" title="Direct link to SuperBench 0.4.0 Release Notes" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-framework">SuperBench Framework<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.4#superbench-framework" class="hash-link" aria-label="Direct link to SuperBench Framework" title="Direct link to SuperBench Framework" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="monitor">Monitor<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.4#monitor" class="hash-link" aria-label="Direct link to Monitor" title="Direct link to Monitor" translate="no">​</a></h4>
+<ul>
+<li class="">Add monitor framework for NVIDIA GPU, CPU, memory and disk.</li>
+</ul>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="data-diagnosis-and-analysis">Data Diagnosis and Analysis<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.4#data-diagnosis-and-analysis" class="hash-link" aria-label="Direct link to Data Diagnosis and Analysis" title="Direct link to Data Diagnosis and Analysis" translate="no">​</a></h4>
+<ul>
+<li class="">Support baseline-based data diagnosis.</li>
+<li class="">Support basic analysis feature (boxplot figure, outlier detection, etc.).</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="single-node-validation">Single-node Validation<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.4#single-node-validation" class="hash-link" aria-label="Direct link to Single-node Validation" title="Direct link to Single-node Validation" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="micro-benchmarks">Micro Benchmarks<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.4#micro-benchmarks" class="hash-link" aria-label="Direct link to Micro Benchmarks" title="Direct link to Micro Benchmarks" translate="no">​</a></h4>
+<ul>
+<li class="">CPU Memory Validation (tool: Intel Memory Latency Checker).</li>
+<li class="">GPU Copy Bandwidth (tool: built by MSRA).</li>
+<li class="">Add ORT Model on AMD GPU platform.</li>
+<li class="">Add inference backend TensorRT.</li>
+<li class="">Add inference backend ORT.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="multi-node-validation">Multi-node Validation<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.4#multi-node-validation" class="hash-link" aria-label="Direct link to Multi-node Validation" title="Direct link to Multi-node Validation" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="micro-benchmarks-1">Micro Benchmarks<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.4#micro-benchmarks-1" class="hash-link" aria-label="Direct link to Micro Benchmarks" title="Direct link to Micro Benchmarks" translate="no">​</a></h4>
+<ul>
+<li class="">IB Networking validation.</li>
+<li class="">TCP validation (tool: TCPing).</li>
+<li class="">GPCNet Validation (tool: GPCNet).</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="other-improvement">Other Improvement<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.4#other-improvement" class="hash-link" aria-label="Direct link to Other Improvement" title="Direct link to Other Improvement" translate="no">​</a></h3>
+<ol>
+<li class="">
+<p>Enhancement</p>
+<ul>
+<li class="">Add pipeline for AMD docker.</li>
+<li class="">Integrate system config info script with SuperBench.</li>
+<li class="">Support FP32 mode without TF32.</li>
+<li class="">Refine unit test for microbenchmark.</li>
+<li class="">Unify metric names for all benchmarks.</li>
+</ul>
+</li>
+<li class="">
+<p>Document</p>
+<ul>
+<li class="">Add benchmark list</li>
+<li class="">Add monitor document</li>
+<li class="">Add data diagnosis document</li>
+</ul>
+</li>
+</ol>]]></content:encoded>
+            <category>superbench</category>
+            <category>announcement</category>
+            <category>release</category>
         </item>
         <item>
             <title><![CDATA[Releasing SuperBench v0.3]]></title>
             <link>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.3</link>
-            <guid>release-sb-v0.3</guid>
+            <guid>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.3</guid>
             <pubDate>Wed, 22 Sep 2021 00:00:00 GMT</pubDate>
             <description><![CDATA[We are very happy to announce that SuperBench 0.3.0 version is officially released today!]]></description>
+            <content:encoded><![CDATA[<p>We are very happy to announce that <strong>SuperBench 0.3.0 version</strong> is officially released today!</p>
+<p>You can install and try superbench by following <a href="https://microsoft.github.io/superbenchmark/docs/getting-started/installation" target="_blank" rel="noopener noreferrer" class="">Getting Started Tutorial</a>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-030-release-notes">SuperBench 0.3.0 Release Notes<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.3#superbench-030-release-notes" class="hash-link" aria-label="Direct link to SuperBench 0.3.0 Release Notes" title="Direct link to SuperBench 0.3.0 Release Notes" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-framework">SuperBench Framework<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.3#superbench-framework" class="hash-link" aria-label="Direct link to SuperBench Framework" title="Direct link to SuperBench Framework" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="runner">Runner<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.3#runner" class="hash-link" aria-label="Direct link to Runner" title="Direct link to Runner" translate="no">​</a></h4>
+<ul>
+<li class="">Implement MPI mode.</li>
+</ul>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="benchmarks">Benchmarks<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.3#benchmarks" class="hash-link" aria-label="Direct link to Benchmarks" title="Direct link to Benchmarks" translate="no">​</a></h4>
+<ul>
+<li class="">Support Docker benchmark.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="single-node-validation">Single-node Validation<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.3#single-node-validation" class="hash-link" aria-label="Direct link to Single-node Validation" title="Direct link to Single-node Validation" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="micro-benchmarks">Micro Benchmarks<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.3#micro-benchmarks" class="hash-link" aria-label="Direct link to Micro Benchmarks" title="Direct link to Micro Benchmarks" translate="no">​</a></h4>
+<ol>
+<li class="">
+<p>Memory (Tool: NVIDIA/AMD Bandwidth Test Tool)</p>
+<table><thead><tr><th>Metrics</th><th>Unit</th><th>Description</th></tr></thead><tbody><tr><td>H2D_Mem_BW_GPU</td><td>GB/s</td><td>host-to-GPU bandwidth for each GPU</td></tr><tr><td>D2H_Mem_BW_GPU</td><td>GB/s</td><td>GPU-to-host bandwidth  for each GPU</td></tr></tbody></table>
+</li>
+<li class="">
+<p>IBLoopback (Tool: PerfTest – Standard RDMA Test Tool)</p>
+<table><thead><tr><th>Metrics</th><th>Unit</th><th>Description</th></tr></thead><tbody><tr><td>IB_Write</td><td>MB/s</td><td>The IB write loopback throughput with different message sizes</td></tr><tr><td>IB_Read</td><td>MB/s</td><td>The IB read loopback throughput with different message sizes</td></tr><tr><td>IB_Send</td><td>MB/s</td><td>The IB send loopback throughput with different message sizes</td></tr></tbody></table>
+</li>
+<li class="">
+<p>NCCL/RCCL (Tool: NCCL/RCCL Tests)</p>
+<table><thead><tr><th>Metrics</th><th>Unit</th><th>Description</th></tr></thead><tbody><tr><td>NCCL_AllReduce</td><td>GB/s</td><td>The NCCL AllReduce performance with different message sizes</td></tr><tr><td>NCCL_AllGather</td><td>GB/s</td><td>The NCCL AllGather performance with different message sizes</td></tr><tr><td>NCCL_broadcast</td><td>GB/s</td><td>The NCCL Broadcast performance with different message sizes</td></tr><tr><td>NCCL_reduce</td><td>GB/s</td><td>The NCCL Reduce performance with different message sizes</td></tr><tr><td>NCCL_reduce_scatter</td><td>GB/s</td><td>The NCCL ReduceScatter performance with different message sizes</td></tr></tbody></table>
+</li>
+<li class="">
+<p>Disk (Tool: FIO – Standard Disk Performance Tool)</p>
+<table><thead><tr><th>Metrics</th><th>Unit</th><th>Description</th></tr></thead><tbody><tr><td>Seq_Read</td><td>MB/s</td><td>Sequential read performance</td></tr><tr><td>Seq_Write</td><td>MB/s</td><td>Sequential write performance</td></tr><tr><td>Rand_Read</td><td>MB/s</td><td>Random read performance</td></tr><tr><td>Rand_Write</td><td>MB/s</td><td>Random write performance</td></tr><tr><td>Seq_R/W_Read</td><td>MB/s</td><td>Read performance in sequential read/write, fixed measurement (read:write = 4:1)</td></tr><tr><td>Seq_R/W_Write</td><td>MB/s</td><td>Write performance in sequential read/write (read:write = 4:1)</td></tr><tr><td>Rand_R/W_Read</td><td>MB/s</td><td>Read performance in random read/write (read:write = 4:1)</td></tr><tr><td>Rand_R/W_Write</td><td>MB/s</td><td>Write performance in random read/write (read:write = 4:1)</td></tr></tbody></table>
+</li>
+<li class="">
+<p>H2D/D2H SM Transmission Bandwidth (Tool: MSR-A build)</p>
+<table><thead><tr><th>Metrics</th><th>Unit</th><th>Description</th></tr></thead><tbody><tr><td>H2D_SM_BW_GPU</td><td>GB/s</td><td>host-to-GPU bandwidth using GPU kernel for each GPU</td></tr><tr><td>D2H_SM_BW_GPU</td><td>GB/s</td><td>GPU-to-host bandwidth using GPU kernel for each GPU</td></tr></tbody></table>
+</li>
+</ol>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="amd-gpu-support">AMD GPU Support<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.3#amd-gpu-support" class="hash-link" aria-label="Direct link to AMD GPU Support" title="Direct link to AMD GPU Support" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="docker-image-support">Docker Image Support<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.3#docker-image-support" class="hash-link" aria-label="Direct link to Docker Image Support" title="Direct link to Docker Image Support" translate="no">​</a></h4>
+<ul>
+<li class="">ROCm 4.2 PyTorch 1.7.0</li>
+<li class="">ROCm 4.0 PyTorch 1.7.0</li>
+</ul>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="micro-benchmarks-1">Micro Benchmarks<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.3#micro-benchmarks-1" class="hash-link" aria-label="Direct link to Micro Benchmarks" title="Direct link to Micro Benchmarks" translate="no">​</a></h4>
+<ol>
+<li class="">
+<p>Kernel Launch (Tool: MSR-A build)</p>
+<table><thead><tr><th>Metrics</th><th>Unit</th><th>Description</th></tr></thead><tbody><tr><td>Kernel_Launch_Event_Time</td><td>Time (ms)</td><td>Dispatch latency measured in GPU time using hipEventRecord()</td></tr><tr><td>Kernel_Launch_Wall_Time</td><td>Time (ms)</td><td>Dispatch latency measured in CPU time</td></tr></tbody></table>
+</li>
+<li class="">
+<p>GEMM FLOPS (Tool: AMD rocblas-bench Tool)</p>
+<table><thead><tr><th>Metrics</th><th>Unit</th><th>Description</th></tr></thead><tbody><tr><td>FP64</td><td>GFLOPS</td><td>FP64 FLOPS without MatrixCore</td></tr><tr><td>FP32(MC)</td><td>GFLOPS</td><td>TF32 FLOPS with MatrixCore</td></tr><tr><td>FP16(MC)</td><td>GFLOPS</td><td>FP16 FLOPS with MatrixCore</td></tr><tr><td>BF16(MC)</td><td>GFLOPS</td><td>BF16 FLOPS with MatrixCore</td></tr><tr><td>INT8(MC)</td><td>GOPS</td><td>INT8 FLOPS with MatrixCore</td></tr></tbody></table>
+</li>
+</ol>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="e2e-benchmarks">E2E Benchmarks<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.3#e2e-benchmarks" class="hash-link" aria-label="Direct link to E2E Benchmarks" title="Direct link to E2E Benchmarks" translate="no">​</a></h4>
+<ol>
+<li class="">
+<p>CNN models -- Use PyTorch torchvision models</p>
+<ul>
+<li class="">ResNet: ResNet-50, ResNet-101, ResNet-152</li>
+<li class="">DenseNet: DenseNet-169, DenseNet-201</li>
+<li class="">VGG: VGG-11, VGG-13, VGG-16, VGG-19​</li>
+</ul>
+</li>
+<li class="">
+<p>BERT -- Use huggingface Transformers</p>
+<ul>
+<li class="">BERT</li>
+<li class="">BERT Large</li>
+</ul>
+</li>
+<li class="">
+<p>LSTM -- Use PyTorch</p>
+</li>
+<li class="">
+<p>GPT-2 -- Use huggingface Transformers</p>
+</li>
+</ol>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="bug-fix">Bug Fix<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.3#bug-fix" class="hash-link" aria-label="Direct link to Bug Fix" title="Direct link to Bug Fix" translate="no">​</a></h3>
+<ul>
+<li class="">VGG models failed on A100 GPU with batch_size=128</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="other-improvement">Other Improvement<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.3#other-improvement" class="hash-link" aria-label="Direct link to Other Improvement" title="Direct link to Other Improvement" translate="no">​</a></h3>
+<ol>
+<li class="">
+<p>Contribution related</p>
+<ul>
+<li class="">Contribute rule</li>
+<li class="">System information collection</li>
+</ul>
+</li>
+<li class="">
+<p>Document</p>
+<ul>
+<li class="">Add release process doc</li>
+<li class="">Add design documents</li>
+<li class="">Add developer guide doc for coding style</li>
+<li class="">Add contribution rules</li>
+<li class="">Add docker image list</li>
+<li class="">Add initial validation results</li>
+</ul>
+</li>
+</ol>]]></content:encoded>
+            <category>superbench</category>
+            <category>announcement</category>
+            <category>release</category>
         </item>
         <item>
             <title><![CDATA[Releasing SuperBench v0.2]]></title>
             <link>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.2</link>
-            <guid>release-sb-v0.2</guid>
+            <guid>https://microsoft.github.io/superbenchmark/blog/release-sb-v0.2</guid>
             <pubDate>Mon, 28 Jun 2021 00:00:00 GMT</pubDate>
             <description><![CDATA[We are very happy to announce that SuperBench 0.2.0 version is officially released today!]]></description>
+            <content:encoded><![CDATA[<p>We are very happy to announce that <strong>SuperBench 0.2.0 version</strong> is officially released today!</p>
+<p>You can install and try superbench by following <a href="https://microsoft.github.io/superbenchmark/docs/getting-started/installation" target="_blank" rel="noopener noreferrer" class="">Getting Started Tutorial</a>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-020-release-notes">SuperBench 0.2.0 Release Notes<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.2#superbench-020-release-notes" class="hash-link" aria-label="Direct link to SuperBench 0.2.0 Release Notes" title="Direct link to SuperBench 0.2.0 Release Notes" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="superbench-framework">SuperBench Framework<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.2#superbench-framework" class="hash-link" aria-label="Direct link to SuperBench Framework" title="Direct link to SuperBench Framework" translate="no">​</a></h3>
+<ul>
+<li class="">Implemented a CLI to provide a command line interface.</li>
+<li class="">Implemented Runner for nodes control and management.</li>
+<li class="">Implemented Executor.</li>
+<li class="">Implemented Benchmark framework.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="supported-benchmarks">Supported Benchmarks<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.2#supported-benchmarks" class="hash-link" aria-label="Direct link to Supported Benchmarks" title="Direct link to Supported Benchmarks" translate="no">​</a></h3>
+<ul>
+<li class="">Supported Micro-benchmarks
+<ul>
+<li class="">GEMM FLOPS (GFLOPS, TensorCore, cuBLAS, cuDNN)</li>
+<li class="">Kernel Launch Time (Kernel_Launch_Event_Time, Kernel_Launch_Wall_Time)</li>
+<li class="">Operator Performance (MatMul, Sharding_MatMul)</li>
+</ul>
+</li>
+<li class="">Supported Model-benchmarks
+<ul>
+<li class="">CNN models
+(Reference: <a href="https://github.com/pytorch/vision/tree/v0.8.0/torchvision/models" target="_blank" rel="noopener noreferrer" class="">torchvision models</a>)
+<ul>
+<li class="">ResNet (ResNet-18, ResNet-34, ResNet-50, ResNet-101, ResNet-152)</li>
+<li class="">DenseNet (DenseNet-161, DenseNet-169, DenseNet-201)</li>
+<li class="">VGG (VGG-11, VGG-13, VGG-16, VGG-19, VGG11_bn, VGG13_bn, VGG16_bn, VGG19_bn)</li>
+<li class="">MNASNet (mnasnet0_5, mnasnet0_75, mnasnet1_0, mnasnet1_3)</li>
+<li class="">AlexNet</li>
+<li class="">GoogLeNet</li>
+<li class="">Inception_v3</li>
+<li class="">mobilenet_v2</li>
+<li class="">ResNeXt (resnext50_32x4d, resnext101_32x8d)</li>
+<li class="">Wide ResNet (wide_resnet50_2, wide_resnet101_2)</li>
+<li class="">ShuffleNet (shufflenet_v2_x0_5, shufflenet_v2_x1_0, shufflenet_v2_x1_5, shufflenet_v2_x2_0)</li>
+<li class="">SqueezeNet (squeezenet1_0, squeezenet1_1)</li>
+</ul>
+</li>
+<li class="">LSTM model</li>
+<li class="">BERT models (BERT-Base, BERT-Large)</li>
+<li class="">GPT-2 model (specify which config)</li>
+</ul>
+</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="examples-and-documents">Examples and Documents<a href="https://microsoft.github.io/superbenchmark/blog/release-sb-v0.2#examples-and-documents" class="hash-link" aria-label="Direct link to Examples and Documents" title="Direct link to Examples and Documents" translate="no">​</a></h3>
+<ul>
+<li class="">Added examples to run benchmarks respectively.</li>
+<li class="">Tutorial Documents (introduction, getting-started, developer-guides, APIs, benchmarks).</li>
+<li class="">Built SuperBench <a href="https://aka.ms/superbench/" target="_blank" rel="noopener noreferrer" class="">website</a>.</li>
+</ul>]]></content:encoded>
+            <category>superbench</category>
+            <category>announcement</category>
+            <category>release</category>
         </item>
         <item>
             <title><![CDATA[Introduce SuperBench]]></title>
             <link>https://microsoft.github.io/superbenchmark/blog/intro-sb</link>
-            <guid>intro-sb</guid>
+            <guid>https://microsoft.github.io/superbenchmark/blog/intro-sb</guid>
             <pubDate>Thu, 24 Jun 2021 00:00:00 GMT</pubDate>
             <description><![CDATA[This blog is to introduce SuperBench to help you validate AI infrastructure.]]></description>
+            <content:encoded><![CDATA[<p>This blog is to introduce <a href="https://github.com/microsoft/superbenchmark" target="_blank" rel="noopener noreferrer" class="">SuperBench</a> to help you validate AI infrastructure.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-advantages-of-superbench">The Advantages of SuperBench<a href="https://microsoft.github.io/superbenchmark/blog/intro-sb#the-advantages-of-superbench" class="hash-link" aria-label="Direct link to The Advantages of SuperBench" title="Direct link to The Advantages of SuperBench" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="easy-to-use-cli">Easy-to-use CLI<a href="https://microsoft.github.io/superbenchmark/blog/intro-sb#easy-to-use-cli" class="hash-link" aria-label="Direct link to Easy-to-use CLI" title="Direct link to Easy-to-use CLI" translate="no">​</a></h3>
+<p>In order to provide good user experience, SuperBench provides a command line interface to help users deploy and run benchmarks.
+Empowered by SuperBench CLI, user can deploy and run their benchmarks with only one command, which greatly shorten the learning curve of using tools,
+to help user easily evaluate the performance of AI workload.</p>
+<p>Below is a simple example to show how to deploy and run benchmarks locally. For more information,
+please view <a href="https://microsoft.github.io/superbenchmark/docs/cli" target="_blank" rel="noopener noreferrer" class="">CLI Document</a></p>
+<ol>
+<li class="">
+<p>Deploy</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">sb deploy -f local.ini</span><br></div></code></pre></div></div>
+</li>
+<li class="">
+<p>Run Benchmark</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">sb run -f local.ini -c config.yaml</span><br></div></code></pre></div></div>
+</li>
+</ol>
+<p>Among them, <code>local.ini</code> is the configuration file to manage worker nodes that will actually run benchmarks.
+In below case, the worker node is <code>localhost</code>, same as control node.</p>
+<div class="language-ini codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockTitle_OeMC">local.ini</div><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-ini codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token section punctuation" style="color:#393A34">[</span><span class="token section section-name selector" style="color:#00009f">all</span><span class="token section punctuation" style="color:#393A34">]</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token key attr-name" style="color:#00a4db">localhost ansible_connection</span><span class="token punctuation" style="color:#393A34">=</span><span class="token value attr-value" style="color:#e3116c">local</span><br></div></code></pre></div></div>
+<p><code>config.yaml</code> is a config file to configure the details of benchmarkings. You can customize your benchmarks by modified this file.</p>
+<p>For more information, please view <a href="https://microsoft.github.io/superbenchmark/docs/getting-started/configuration" target="_blank" rel="noopener noreferrer" class="">configuration</a></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="modular-and-extensible-framework">Modular and Extensible Framework<a href="https://microsoft.github.io/superbenchmark/blog/intro-sb#modular-and-extensible-framework" class="hash-link" aria-label="Direct link to Modular and Extensible Framework" title="Direct link to Modular and Extensible Framework" translate="no">​</a></h3>
+<ol>
+<li class="">Executor Framework</li>
+</ol>
+<p>In order to facilitate the benchmarking and validation on large-scale clusters, we designed and implemented a modular and extensible framework.
+SuperBench framework includes a runner as control node, as well as multiple executors as worker nodes.
+A runner received commands from CLI and distribute to all nodes (worker nodes) in the cluster, collect data, and summarize the results.
+Each worker will run executor to execute the specified benchmark tasks.</p>
+<p><img decoding="async" loading="lazy" alt="SuperBench Executor Workflow" src="https://microsoft.github.io/superbenchmark/assets/images/executor_workflow-3879e2df373302843fefb214fc0c8e06.png" width="1293" height="789" class="img_ev3q"></p>
+<ol start="2">
+<li class="">Benchmark Framework</li>
+</ol>
+<p>SuperBench supports micro-benchmark for primitive computation and communication benchmarking,
+and model-benchmark to measure domain-aware end-to-end deep learning workloads.
+SuperBench implemented an abstract BenchmarkBase to provide common function. All kind of benchmarks are built based on this abstract class.
+It also provides a unified interface and result format for all benchmarks.
+Developers can easily add new benchmarks.</p>
+<p><img decoding="async" loading="lazy" alt="SuperBench Benchmark Package" src="https://microsoft.github.io/superbenchmark/assets/images/benchmark-structure-c15d7b54a939be845963d166083d7b53.png" width="1550" height="774" class="img_ev3q"></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="conprehensive-and-strandardized-benchmarks">Conprehensive and Strandardized Benchmarks<a href="https://microsoft.github.io/superbenchmark/blog/intro-sb#conprehensive-and-strandardized-benchmarks" class="hash-link" aria-label="Direct link to Conprehensive and Strandardized Benchmarks" title="Direct link to Conprehensive and Strandardized Benchmarks" translate="no">​</a></h3>
+<p>SuperBench supports a set of benchmarks listed as below.</p>
+<ul>
+<li class="">
+<p>Micro-Benchmarks</p>
+<ul>
+<li class="">Computation benchmarks
+<ul>
+<li class="">GEMM Flops</li>
+<li class="">Kernel Launch Time</li>
+<li class="">Operator Performance</li>
+</ul>
+</li>
+<li class="">Communication benchmarks
+<ul>
+<li class="">Memory</li>
+<li class="">Device P2P</li>
+<li class="">RDMA</li>
+<li class="">NCCL</li>
+</ul>
+</li>
+<li class="">Computation-Communication Benchmarks</li>
+<li class="">Storage Benchmarks</li>
+</ul>
+</li>
+<li class="">
+<p>Model-Benchmarks</p>
+<ul>
+<li class="">CNN models</li>
+<li class="">LSTM models</li>
+<li class="">BERT models</li>
+<li class="">GPT-2 models</li>
+</ul>
+</li>
+</ul>
+<p>For the details of each benchmark, please view <a href="https://microsoft.github.io/superbenchmark/docs/benchmarks/micro-benchmarks.md" target="_blank" rel="noopener noreferrer" class="">micro-benchmarks</a>
+and <a href="https://microsoft.github.io/superbenchmark/docs/benchmarks/model-benchmarks.md" target="_blank" rel="noopener noreferrer" class="">model-benchmarks</a>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="whats-next">What's next?<a href="https://microsoft.github.io/superbenchmark/blog/intro-sb#whats-next" class="hash-link" aria-label="Direct link to What's next?" title="Direct link to What's next?" translate="no">​</a></h2>
+<p>We want to extend SuperBench capability to distributed validation and auto-diagnosis, to build a benchmarking eco-system.
+The following figure shows the whole picture.
+<img decoding="async" loading="lazy" alt="SuperBench Capabilities and Extension" src="https://microsoft.github.io/superbenchmark/assets/images/architecture-31a8f49e1763a52efd81fc0fa4bad05b.svg" width="712" height="603" class="img_ev3q"></p>
+<p>With SuperBench and its extensions, we can support:</p>
+<ul>
+<li class="">Quick and trustable distributed validation
+<ul>
+<li class="">Distributed validation tools to validate hundreds or thousands of servers automatically</li>
+<li class="">Provide minute-level fast validation and guarantee high repeatability for each benchmarks</li>
+<li class="">Provide baseline for different systems as Performance/Quality Gates for hardware and system release</li>
+</ul>
+</li>
+<li class="">Detailed auto diagnosis
+<ul>
+<li class="">Provide comprehensive diagnosis benchmarks to analyze the detailed issued on defective node</li>
+<li class="">Provide detailed performance report and advanced analysis tool</li>
+</ul>
+</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="call-for-contributor">Call for Contributor<a href="https://microsoft.github.io/superbenchmark/blog/intro-sb#call-for-contributor" class="hash-link" aria-label="Direct link to Call for Contributor" title="Direct link to Call for Contributor" translate="no">​</a></h2>
+<p>This project welcomes contributions and suggestions.</p>]]></content:encoded>
+            <category>superbench</category>
+            <category>announcement</category>
         </item>
     </channel>
 </rss>
