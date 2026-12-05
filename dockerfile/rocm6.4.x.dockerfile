@@ -151,19 +151,25 @@ RUN cd /tmp && \
 
 # Install RCCL
 RUN cd /opt/ && \
-    git clone -b release/rocm-rel-6.4 https://github.com/ROCmSoftwarePlatform/rccl.git && \
+    git clone --depth 1 -b release/rocm-rel-6.4 https://github.com/ROCmSoftwarePlatform/rccl.git && \
     cd rccl && \
     mkdir build && \
     cd build && \
     CXX=/opt/rocm/bin/hipcc cmake -DHIP_COMPILER=clang -DCMAKE_BUILD_TYPE=Release -DCMAKE_VERBOSE_MAKEFILE=1 \
     -DCMAKE_PREFIX_PATH="${ROCM_PATH}/hsa;${ROCM_PATH}/hip;${ROCM_PATH}/share/rocm/cmake/;${ROCM_PATH}" \
     .. && \
-    make -j${NUM_MAKE_JOBS}
+    make -j${NUM_MAKE_JOBS} && \
+    test -f /opt/rccl/build/librccl.so && \
+    find /opt/rccl/build -type f \( -name '*.o' -o -name '*.d' \) -delete && \
+    rm -rf /opt/rccl/.git /opt/rccl/build/CMakeFiles /opt/rccl/build/hipify
 
 # Install AMD SMI Python Library
-RUN apt install amd-smi-lib -y && \
+RUN apt-get update && \
+    apt install amd-smi-lib -y && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* && \
     cd /opt/rocm/share/amd_smi && \
-    python3 -m pip install .
+    python3 -m pip install --no-cache-dir .
 
 ENV PATH="/usr/local/mpi/bin:/opt/superbench/bin:/usr/local/bin/:/opt/rocm/hip/bin/:/opt/rocm/bin/:${PATH}" \
     LD_LIBRARY_PATH="/opt/rccl/build:/usr/local/mpi/lib:/opt/rocm/lib:/usr/local/lib/:${LD_LIBRARY_PATH}" \
@@ -176,8 +182,11 @@ RUN echo PATH="$PATH" > /etc/environment && \
     echo LD_LIBRARY_PATH="$LD_LIBRARY_PATH" >> /etc/environment && \
     echo SB_MICRO_PATH="$SB_MICRO_PATH" >> /etc/environment
 
-RUN apt install rocm-cmake -y && \
-    python3 -m pip install --upgrade pip wheel "setuptools>=69.0"
+RUN apt-get update && \
+    apt install rocm-cmake -y && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* && \
+    python3 -m pip install --no-cache-dir --upgrade pip wheel "setuptools>=69.0"
 
 WORKDIR ${SB_HOME}
 
@@ -188,7 +197,9 @@ ADD third_party third_party
 # apex_rocm: skipped - all apex imports in Megatron-DeepSpeed are guarded with try/except,
 #   superbench has zero direct apex usage, and PyTorch 2.7 has native fused optimizers/AMP.
 RUN apt-get update && \
-    make RCCL_HOME=/opt/rccl/build/ ROCBLAS_BRANCH=release-staging/rocm-rel-6.4 HIPBLASLT_BRANCH=release-staging/rocm-rel-6.4 ROCM_VER=rocm-5.5.0 -C third_party rocm -o cpu_hpl -o cpu_stream -o megatron_lm -o rocm_hipblaslt -o rocm_megatron_lm -o apex_rocm
+    make RCCL_HOME=/opt/rccl/build/ ROCBLAS_BRANCH=release-staging/rocm-rel-6.4 HIPBLASLT_BRANCH=release-staging/rocm-rel-6.4 ROCM_VER=rocm-5.5.0 -C third_party rocm -o cpu_hpl -o cpu_stream -o megatron_lm -o rocm_hipblaslt -o rocm_megatron_lm -o apex_rocm && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
 # Build hipblaslt separately with the Tensile target-triple fix for the ROCm 6.4 clang.
 # Also work around a joblib race (github.com/joblib/joblib/issues/1788, fixed upstream in
@@ -198,11 +209,12 @@ RUN apt-get update && \
 # which avoids the buggy generator_unordered code path entirely. The system-wide joblib
 # source patch here is kept as defense-in-depth for the base env; note it cannot reach the
 # fresh --clear virtualenv that Tensile's install.sh creates and pip-installs joblib into.
-RUN pip install "joblib>=1.4.2" && \
+RUN pip install --no-cache-dir "joblib>=1.4.2" && \
     joblib_parallel_py=$(python3 -c 'import joblib, pathlib; print(pathlib.Path(joblib.__file__).resolve().parent / "parallel.py")') && \
     sed -i 's/timeout_control_job = next(iter(self\._jobs_set), None)/timeout_control_job = next(iter(set(self._jobs_set)), None)/' "${joblib_parallel_py}"
-RUN cd third_party && \
-    git clone -b release-staging/rocm-rel-6.4 https://github.com/ROCmSoftwarePlatform/hipBLASLt.git && \
+RUN apt-get update && \
+    cd third_party && \
+    git clone --depth 1 -b release-staging/rocm-rel-6.4 https://github.com/ROCmSoftwarePlatform/hipBLASLt.git && \
     sed -i 's/host-x86_64-unknown-linux,/host-x86_64-unknown-linux-gnu,/' \
         hipBLASLt/tensilelite/Tensile/BuildCommands/SharedCommands.py && \
     find hipBLASLt/tensilelite -type f -name '*.py' -exec sed -i -E \
@@ -216,9 +228,12 @@ RUN cd third_party && \
         gfx942) set -- "$@" --logic-yaml-filter "aquavanjaram/gfx942/**/*" ;; \
     esac && \
     cd hipBLASLt && "$@" && \
-    cp -v build/release/clients/staging/hipblaslt-bench /opt/superbench/bin/
-RUN cp -r /opt/superbench/third_party/hipBLASLt/build/release/hipblaslt-install/lib/*  /opt/rocm/lib/ && \
-    cp -r /opt/superbench/third_party/hipBLASLt/build/release/hipblaslt-install/include/*  /opt/rocm/include/
+    cp -v build/release/clients/staging/hipblaslt-bench /opt/superbench/bin/ && \
+    cp -r build/release/hipblaslt-install/lib/* /opt/rocm/lib/ && \
+    cp -r build/release/hipblaslt-install/include/* /opt/rocm/include/ && \
+    cd /opt/superbench/third_party && \
+    apt-get clean && \
+    rm -rf hipBLASLt /var/lib/apt/lists/* /root/.cache/pip /tmp/*
 RUN cd third_party/Megatron/Megatron-DeepSpeed && \
     git apply ../megatron_deepspeed_rocm6.patch
 
@@ -239,17 +254,21 @@ RUN transformer_engine_architectures=$(printf '%s' "${AMDGPU_TARGETS}" | tr -s '
     NVTE_FUSED_ATTN_CK=0 \
     NVTE_FUSED_ATTN_AOTRITON="${nvte_fused_attn_aotriton}" \
     NVTE_ROCM_ARCH="${transformer_engine_architectures}" \
-    python3 setup.py install
-RUN python3 -c "import transformer_engine.pytorch; print('TE installed successfully')"
+    python3 setup.py install && \
+    cd /opt/superbench && \
+    rm -rf /opt/superbench/TransformerEngine /root/.cache/pip /tmp/* && \
+    python3 -B -c "import transformer_engine.pytorch; print('TE installed successfully')"
 
 ADD . .
 ENV USE_HIP_DATATYPE=1
 ENV USE_HIPBLAS_COMPUTETYPE=1
-RUN python3 -m pip install .[amdworker]  && \
-    CXX=/opt/rocm/bin/hipcc make cppbuild  && \
+RUN python3 -m pip install --no-cache-dir .[amdworker] && \
+    CXX=/opt/rocm/bin/hipcc make cppbuild && \
     make postinstall && \
     rm -rf .git
 
 # Fix stale hypothesis plugin from base image (imports removed pkg_resources)
 # and add test dependencies missing from the base image.
-RUN python3 -m pip install --upgrade hypothesis setuptools pytest-timeout vcrpy
+RUN python3 -m pip install --no-cache-dir --upgrade hypothesis setuptools pytest-timeout vcrpy && \
+    if command -v conda >/dev/null 2>&1; then conda clean --all -y; fi && \
+    rm -rf /root/.cache/pip /tmp/*
