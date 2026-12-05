@@ -19,8 +19,23 @@ Follow [System Requirements](../getting-started/installation.mdx).
 git clone --recurse-submodules -j8 https://github.com/microsoft/superbenchmark
 cd superbenchmark
 
-python3 -m pip install -e .[develop]
+python3 -m pip install -c requirements/ansible.txt -e .[develop]
+make postinstall
 ```
+
+Use a clean Python environment without the bundled `ansible` distribution.
+The Linux control environment needs GNU `timeout`, `openssh-client` and `rsync`.
+
+### Ansible Dependencies
+
+`requirements/ansible.txt` pins the Ansible engine, `ansible-runner`, and
+`Jinja2` for each supported Python runtime, while `Makefile` (`make postinstall`)
+selects the matching legacy or modern collection pins from the active
+`ansible-galaxy` runtime with bounded retries. Active GPU Dockerfiles install
+this layer before copying the repository so source-only edits reuse the cached
+layer. When updating versions, keep `requirements/ansible.txt`, `setup.py`, and
+`Makefile` aligned and run `python3 -m pytest -q tests/runner/test_ansible.py`
+across legacy and modern Python runtimes.
 
 ## Lint and Test
 
