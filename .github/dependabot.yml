@@ -29,10 +29,15 @@ updates:
       - "abuccts"
   - package-ecosystem: "github-actions"
     directory: "/"
-    groups:
-      github-actions:
-        patterns: ["*"]
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 0
+    groups:
+      github-actions:
+        applies-to: security-updates
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
     cooldown:
       default-days: 7
