@@ -28,7 +28,9 @@ updates:
     assignees:
       - "abuccts"
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      - "/"
+      - "/.github/actions/*"
     groups:
       github-actions:
         patterns: ["*"]

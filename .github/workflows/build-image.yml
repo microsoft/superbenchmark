@@ -38,9 +38,6 @@ jobs:
       contents: read
       packages: write
     strategy:
-      # Do not cancel sibling image builds when one matrix entry fails. The ROCm
-      # entries run on self-hosted runners and can fail transiently; we don't
-      # want a flaky ROCm build to abort all CUDA images.
       fail-fast: false
       matrix:
         include:
@@ -89,126 +86,23 @@ jobs:
           platforms: linux/amd64
           runner: ubuntu-latest
           build_args: "NUM_MAKE_JOBS=8"
-        - name: rocm6.3
-          dockerfile: rocm6.3.x
-          tags: superbench/main:rocm6.3
-          platforms: linux/amd64
-          runner: [self-hosted, linux/amd64, rocm]
-        - name: rocm6.4
-          dockerfile: rocm6.4.x
-          tags: superbench/main:rocm6.4
-          platforms: linux/amd64
-          runner: [self-hosted, linux/amd64, rocm]
-          build_args: "NUM_MAKE_JOBS=2"
-        - name: rocm10.3.0
-          dockerfile: rocm10.3.0
-          tags: superbench/main:rocm10.3.0
-          platforms: linux/amd64
-          runner: [self-hosted, linux/amd64, rocm]
-          build_args: "NUM_MAKE_JOBS=2"
     steps:
       - name: Checkout
         uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2.8.0
         with:
           submodules: recursive
-      - name: Free disk space
-        run: |
-          mkdir -p /tmp/emptydir
-          for dir in /usr/share/swift /usr/share/dotnet /usr/local/share/powershell /usr/local/share/chromium /usr/local/lib/android /opt/ghc; do
-            sudo rsync -a --delete /tmp/emptydir/ ${dir}
-          done
-          sudo apt-get clean
-          sudo docker rmi $(sudo docker images --format "{{.Repository}}:{{.Tag}}" --filter=reference="node" --filter=reference="buildpack-deps") ||:
-          sudo docker image prune -a --force --filter="label=maintainer=SuperBench" --filter "until=720h" ||:
-          df -h
-      - name: Prepare metadata
-        id: metadata
-        run: |
-          TAGS=${{ matrix.tags }}
-          if [[ "${{ github.event_name }}" == "push" ]] && [[ "${{ github.ref }}" == "refs/heads/release/"* ]]; then
-            TAGS=$(sed "s/main:/release:${GITHUB_REF##*/}-/g" <<< ${TAGS})
-          fi
-          if [[ "${{ github.event_name }}" == "pull_request" ]] && [[ "${{ github.base_ref }}" == "release/"* ]]; then
-            TAGS=$(sed "s/main:/release:${GITHUB_BASE_REF##*/}-/g" <<< ${TAGS})
-          fi
-          if [[ "${{ github.event_name }}" == "release" ]]; then
-            TAGS=$(sed "s/main:/superbench:${GITHUB_REF##*/}-/g" <<< ${TAGS})
-            GHCR_TAG=$(cut -d, -f1 <<< ${TAGS} | sed "s#superbench/superbench#ghcr.io/${{ github.repository }}/superbench#g")
-            TAGS="${TAGS},${GHCR_TAG}"
-          fi
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            TAGS=$(sed "s/main:/dev:/g" <<< ${TAGS})
-          fi
-          DOCKERFILE=dockerfile/${{ matrix.dockerfile }}.dockerfile
-
-          BUILD_ARGS=${{ matrix.build_args }}
-          if [[ "${{ matrix.extra_args }}" ]]; then
-            BUILD_ARGS="${BUILD_ARGS} ${{ matrix.extra_args }}"
-          fi
-          BUILD_ARGS="${BUILD_ARGS// /'%0A'}"
-
-          CACHE_FROM="type=registry,ref=$(cut -d, -f1 <<< ${TAGS})"
-          CACHE_TO=""
-          if [[ "${{ matrix.registry_cache }}" == "true" ]]; then
-            BUILDCACHE_REF="$(cut -d, -f1 <<< ${TAGS})-buildcache"
-            CACHE_FROM="${CACHE_FROM}"$'\n'"type=registry,ref=${BUILDCACHE_REF}"
-            if [[ "${{ github.event_name }}" != "pull_request" ]]; then
-              CACHE_TO="type=registry,ref=${BUILDCACHE_REF},mode=max"
-            fi
-          elif [[ "${{ github.event_name }}" != "pull_request" ]]; then
-            CACHE_TO="type=inline,mode=max"
-          fi
-
-          echo "dockerfile=${DOCKERFILE}" >> "$GITHUB_OUTPUT"
-          echo "build_args=${BUILD_ARGS}" >> "$GITHUB_OUTPUT"
-          echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
-          {
-            echo "cache_from<<EOF"
-            echo "${CACHE_FROM}"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-          echo "cache_to=${CACHE_TO}" >> "$GITHUB_OUTPUT"
-      - name: Echo build args
-        run: echo ${{ steps.metadata.outputs.build_args }}
-      - name: Echo image tag
-        run: echo ${{ steps.metadata.outputs.tags }}
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f211e3e9ded2d9377c8cadc4489a4e38014bc4c9 # v1.7.0
+      - name: Build and push image
+        uses: ./.github/actions/docker-build
         with:
-          driver-opts: |
-            image=${{ env.BUILDKIT_IMAGE }}
-      - name: Login to Docker Hub
-        uses: docker/login-action@dd4fa0671be5250ee6f50aedf4cb05514abda2c7 # v1.14.1
-        if: ${{ github.event_name != 'pull_request' }}
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Login to the GitHub Container Registry
-        uses: docker/login-action@dd4fa0671be5250ee6f50aedf4cb05514abda2c7 # v1.14.1
-        if: ${{ github.event_name == 'release' }}
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and push
-        id: docker_build
-        uses: docker/build-push-action@ac9327eae2b366085ac7f6a2d02df8aa8ead720a # v2.10.0
-        with:
+          dockerfile: ${{ matrix.dockerfile }}
+          tags: ${{ matrix.tags }}
           platforms: ${{ matrix.platforms }}
-          context: .
-          file: ${{ steps.metadata.outputs.dockerfile }}
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.metadata.outputs.tags }}
-          cache-from: ${{ steps.metadata.outputs.cache_from }}
-          cache-to: ${{ steps.metadata.outputs.cache_to }}
-          build-args: |
-            ${{ steps.metadata.outputs.build_args }}
-          labels: |
-            org.opencontainers.image.source=${{ github.event.repository.html_url }}
-            org.opencontainers.image.created=${{ github.event.repository.pushed_at }}
-            org.opencontainers.image.revision=${{ github.sha }}
-      - name: Echo image digest
-        run: echo ${{ steps.docker_build.outputs.digest }}
+          build-args: ${{ matrix.build_args }}
+          registry-cache: ${{ matrix.registry_cache }}
+          buildkit-image: ${{ env.BUILDKIT_IMAGE }}
+          dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
+          dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
   docker-merge:
     needs: docker-build
     if: ${{ !cancelled() && github.event_name != 'pull_request' }}
