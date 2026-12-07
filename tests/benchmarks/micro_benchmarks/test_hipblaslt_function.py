@@ -26,6 +26,9 @@ _MXFP4_HELP_OPTIONS = (
     '3 = B32E8, 4 = B16E8, 5 = B32E4M3, 6 = B16E4M3, 7 = B32E5M3, 8 = B16E5M3  (Default value is: 0)',
     '--scaleB <value>                   Apply scale for B buffer. 0 = None, 1 = scalar, 2 = vector, '
     '3 = B32E8, 4 = B16E8, 5 = B32E4M3, 6 = B16E4M3, 7 = B32E5M3, 8 = B16E5M3  (Default value is: 0)',
+    '--verify |-v                       Validate GPU results with CPU?',
+    '--print_kernel_info                Print solution, kernel name and solution index.',
+    '--use_gpu_timer                    Use hipEventElapsedTime to profile elapsed time.',
 )
 # Full 44-column ArgumentModel CSV, 4-space indented value row, and solution/kernel lines for 130x128x512 TN MXFP4.
 _REAL_MXFP4_OUTPUT = (
@@ -156,7 +159,7 @@ class HipblasLtBenchmarkTestCase(BenchmarkTestCase, unittest.TestCase):
         self.assertEqual(len(benchmark._commands), 1)
         tokens = shlex.split(benchmark._commands[0])
         self.assertEqual(tokens[0], benchmark._HipBlasLtBenchmark__bin_path)
-        self.assertNotIn('--verify', tokens)
+        self.assertNotIn('--verify_strict', tokens)
         for opt, val in [
             ('-m', '130'), ('-n', '128'), ('-k', '512'), ('--a_type', 'f4_r'), ('--b_type', 'f4_r'),
             ('--c_type', 'f32_r'), ('--d_type', 'f32_r'), ('--compute_type', 'f32_r'), ('--scaleA', '3'),
@@ -164,7 +167,7 @@ class HipblasLtBenchmarkTestCase(BenchmarkTestCase, unittest.TestCase):
             ('--requested_solution', '1'), ('--transA', 'T'), ('--transB', 'N'), ('--initialization', 'maf2_0')
         ]:
             self.assertEqual(tokens[tokens.index(opt) + 1], val)
-        for flag in ('--verify_strict', '--use_gpu_timer', '--print_kernel_info'):
+        for flag in ('--verify', '--use_gpu_timer', '--print_kernel_info'):
             next_idx = tokens.index(flag) + 1
             self.assertTrue(next_idx == len(tokens) or tokens[next_idx].startswith('-'))
         self.assertEqual(benchmark.raw_data['mxfp4_gpu_arch'], ['gfx1250'])
@@ -236,6 +239,10 @@ class HipblasLtBenchmarkTestCase(BenchmarkTestCase, unittest.TestCase):
             ),
             (SimpleNamespace(returncode=0, stdout=help_text.replace('maf2_0,', '')), ReturnCode.INVALID_ARGUMENT),
             (
+                SimpleNamespace(returncode=0, stdout=help_text.replace('--verify |-v',
+                                                                       '--verify_strict')), ReturnCode.INVALID_ARGUMENT
+            ),
+            (
                 SimpleNamespace(returncode=1,
                                 stdout='Cannot load hipBLASLt'), ReturnCode.MICROBENCHMARK_EXECUTION_FAILURE
             ),
@@ -247,22 +254,26 @@ class HipblasLtBenchmarkTestCase(BenchmarkTestCase, unittest.TestCase):
                 self.assertEqual(bm.raw_data['mxfp4_client_help'], [help_result.stdout])
 
         bm, _ = self.preprocess_mxfp4()
-        failed_run = SimpleNamespace(returncode=2, stdout=_REAL_MXFP4_OUTPUT)
+        failed_run = SimpleNamespace(returncode=1, stdout=_REAL_MXFP4_OUTPUT)
         with patch('superbench.benchmarks.micro_benchmarks.micro_base.run_command', return_value=failed_run):
             self.assertFalse(bm._benchmark())
         self.assertEqual(bm.return_code, ReturnCode.MICROBENCHMARK_EXECUTION_FAILURE)
         self.assertEqual(set(bm.result), {'return_code'})
 
     def test_mxfp4_result_parsing(self):
-        """Parse full 44-column ArgumentModel CSV output, optional norm bounds, and index errors."""
+        """Parse full 44-column ArgumentModel CSV output, norm bounds, and index errors."""
         trailing_diag = 'diagnostic,' + ','.join(['detail'] * 43) + '\n'
-        for limit, extra in ((None, ''), (0.05, trailing_diag)):
+        for limit, output, expected_norm in (
+            (None, _REAL_MXFP4_OUTPUT, 0.042),
+            (0.05, _REAL_MXFP4_OUTPUT + trailing_diag, 0.042),
+            (0.5, self.mxfp4_output({'norm_error': '0.35'}), 0.35),
+        ):
             with self.subTest(limit=limit):
                 benchmark = self.make_mxfp4_result_benchmark(max_norm_error=limit)
-                self.assertTrue(benchmark._process_raw_result(0, _REAL_MXFP4_OUTPUT + extra))
+                self.assertTrue(benchmark._process_raw_result(0, output))
                 self.assertAlmostEqual(benchmark.result['mxfp4_1_130_128_512_flops'][0], 2.12992)
                 self.assertEqual(benchmark.result['mxfp4_1_130_128_512_time'], [8.0])
-                self.assertEqual(benchmark.result['mxfp4_1_130_128_512_norm_error'], [0.042])
+                self.assertEqual(benchmark.result['mxfp4_1_130_128_512_norm_error'], [expected_norm])
                 self.assertEqual(benchmark.result['mxfp4_1_130_128_512_correctness'], [1])
                 self.assertEqual(benchmark.return_code, ReturnCode.SUCCESS)
 
@@ -270,20 +281,26 @@ class HipblasLtBenchmarkTestCase(BenchmarkTestCase, unittest.TestCase):
             self.make_mxfp4_result_benchmark()._process_raw_result(1, _REAL_MXFP4_OUTPUT)
 
     def test_mxfp4_result_failures(self):
-        """Distinguish numerical verification failures (correctness=0) from malformed CSV output."""
-        for output, limit in [
-            (_REAL_MXFP4_OUTPUT, 0.042),
-            (self.mxfp4_output({'atol': 'failed'}), None),
-            (self.mxfp4_output({'rtol': 'failed'}), None),
+        """Distinguish end-to-end numerical verification failures (correctness=0) from malformed CSV output."""
+        for output, extra_args, expected_norm in [
+            (self.mxfp4_output({'norm_error': '0.3'}), '', 0.3),
+            (_REAL_MXFP4_OUTPUT, ' --mxfp4_max_norm_error 0.042', 0.042),
+            (self.mxfp4_output({'atol': 'failed'}), '', 0.042),
+            (self.mxfp4_output({'rtol': 'failed'}), '', 0.042),
         ]:
-            with self.subTest(limit=limit), patch.object(hipblaslt_function.logger, 'error') as err_mock:
-                benchmark = self.make_mxfp4_result_benchmark(max_norm_error=limit)
-                self.assertFalse(benchmark._process_raw_result(0, output))
-                self.assertEqual(benchmark.return_code, ReturnCode.MICROBENCHMARK_RESULT_PARSING_FAILURE)
-                self.assertEqual(benchmark.result['mxfp4_1_130_128_512_correctness'], [0])
-                self.assertEqual(benchmark.result['mxfp4_1_130_128_512_norm_error'], [0.042])
-                self.assertNotIn('mxfp4_1_130_128_512_flops', benchmark.result)
-                self.assertNotIn('mxfp4_1_130_128_512_time', benchmark.result)
+            with self.subTest(extra_args=extra_args, expected_norm=expected_norm):
+                bm, ok = self.preprocess_mxfp4(_MXFP4_PARAMETERS + extra_args)
+                self.assertTrue(ok)
+                completed = SimpleNamespace(returncode=0, stdout=output)
+                with patch('superbench.benchmarks.micro_benchmarks.micro_base.run_command', return_value=completed), \
+                        patch.object(hipblaslt_function.logger, 'error') as err_mock:
+                    self.assertFalse(bm._benchmark())
+                self.assertEqual(bm.return_code, ReturnCode.MICROBENCHMARK_RESULT_PARSING_FAILURE)
+                self.assertEqual(bm.result['mxfp4_1_130_128_512_correctness'], [0])
+                self.assertEqual(bm.result['mxfp4_1_130_128_512_norm_error'], [expected_norm])
+                self.assertNotIn('mxfp4_1_130_128_512_flops', bm.result)
+                self.assertNotIn('mxfp4_1_130_128_512_time', bm.result)
+                self.assertEqual(bm.raw_data['raw_output_0'], [output])
                 self.assertIn('MXFP4 verification failed', err_mock.call_args[0][0])
 
         malformed = [
