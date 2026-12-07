@@ -19,6 +19,7 @@ _MXFP4_ARCH = 'gfx1250'
 _MXFP4_BLOCK_SIZE = 32
 _MXFP4_LARGE_GEMM_ELEMENTS = 2048**3
 _MXFP4_GFLOPS_REL_TOL = 0.01
+_MXFP4_MAX_NORM_ERROR = 0.3
 _MXFP4_CASE = (
     ('a_type', 'f4_r'),
     ('b_type', 'f4_r'),
@@ -31,7 +32,7 @@ _MXFP4_CASE = (
 _MXFP4_ARGS = ' '.join(
     [f'--{col} {val}' for col, val in _MXFP4_CASE] + [
         '--alpha 1 --beta 0 --algo_method heuristic --requested_solution 1',
-        '--verify_strict --use_gpu_timer --print_kernel_info',
+        '--verify --use_gpu_timer --print_kernel_info',
     ]
 )
 
@@ -98,7 +99,7 @@ class HipBlasLtBenchmark(BlasLtBaseBenchmark):
             type=float,
             default=None,
             required=False,
-            help='Optional upper bound on MXFP4 relative Frobenius norm_error on top of --verify_strict.',
+            help=f'Upper bound on MXFP4 relative Frobenius norm_error (default: {_MXFP4_MAX_NORM_ERROR}).',
         )
 
     def _mxfp4_argument_error(self) -> Optional[str]:
@@ -147,11 +148,18 @@ class HipBlasLtBenchmark(BlasLtBaseBenchmark):
             return False
 
         output = run_command(f'{shlex.quote(self.__bin_path)} --help', quiet=True)
-        b32e8 = r'3[ \t]*=[ \t]*(?i:B32E8)'
-        required_values = (('--scaleA', b32e8), ('--scaleB', b32e8), ('--initialization', self._args.initialization))
+        b32e8 = r'.*\b3[ \t]*=[ \t]*(?i:B32E8)\b'
+        required_options = (
+            ('--scaleA', b32e8),
+            ('--scaleB', b32e8),
+            ('--initialization', rf'.*\b{self._args.initialization}\b'),
+            ('--verify', ''),
+            ('--use_gpu_timer', ''),
+            ('--print_kernel_info', ''),
+        )
         missing = [
-            option for option, value in required_values
-            if not re.search(rf'^[ \t]*{option}\b.*\b{value}\b', output.stdout, re.MULTILINE)
+            option for option, value in required_options
+            if not re.search(rf'^[ \t]*{option}\b{value}', output.stdout, re.MULTILINE)
         ]
         if output.returncode != 0 or missing or self._args.log_raw_data:
             self._result.add_raw_data('mxfp4_client_help', output.stdout, self._args.log_raw_data)
@@ -164,8 +172,8 @@ class HipBlasLtBenchmark(BlasLtBaseBenchmark):
         if missing:
             self._result.set_return_code(ReturnCode.INVALID_ARGUMENT)
             logger.error(
-                'Client lacks B32E8 or {} for {} - benchmark: {}.'.format(
-                    self._args.initialization, missing, self._name
+                'Client lacks required MXFP4 options {} (initialization: {}) - benchmark: {}.'.format(
+                    missing, self._args.initialization, self._name
                 )
             )
             return False
@@ -198,7 +206,7 @@ class HipBlasLtBenchmark(BlasLtBaseBenchmark):
                 return False
             if any(m * n * k >= _MXFP4_LARGE_GEMM_ELEMENTS for m, n, k, _, _ in self._shapes_to_run):
                 logger.warning(
-                    'MXFP4 runs CPU reference verification (--verify_strict) - benchmark: {}; '
+                    'MXFP4 runs CPU reference verification (--verify) - benchmark: {}; '
                     'large shapes may run slowly.'.format(self._name)
                 )
 
@@ -255,14 +263,15 @@ class HipBlasLtBenchmark(BlasLtBaseBenchmark):
 
         metric = f'mxfp4_{row["batch_count"]}_{m}_{n}_{k}'
         limit = getattr(self._args, 'mxfp4_max_norm_error', None)
-        if not allclose_ok or (limit is not None and norm_error >= limit):
+        max_norm_error = _MXFP4_MAX_NORM_ERROR if limit is None else limit
+        if not allclose_ok or norm_error >= max_norm_error:
             self._result.add_result(f'{metric}_norm_error', norm_error)
             self._result.add_result(f'{metric}_correctness', 0)
             self._result.set_return_code(ReturnCode.MICROBENCHMARK_RESULT_PARSING_FAILURE)
             logger.error(
                 'MXFP4 verification failed - round: {}, benchmark: {}, shape: {},{},{}, '
                 'norm_error: {}, max_norm_error: {}, atol: {}, rtol: {}.'.format(
-                    self._curr_run_index, self._name, m, n, k, norm_error, limit, row['atol'], row['rtol']
+                    self._curr_run_index, self._name, m, n, k, norm_error, max_norm_error, row['atol'], row['rtol']
                 )
             )
             return False
