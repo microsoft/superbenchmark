@@ -242,13 +242,14 @@ RUN transformer_engine_architectures=$(printf '%s' "${AMDGPU_TARGETS}" | tr -s '
     python3 setup.py install
 RUN python3 -c "import transformer_engine.pytorch; print('TE installed successfully')"
 
-ADD . .
 ENV USE_HIP_DATATYPE=1
 ENV USE_HIPBLAS_COMPUTETYPE=1
-RUN python3 -m pip install .[amdworker]  && \
-    CXX=/opt/rocm/bin/hipcc make cppbuild  && \
+RUN --mount=type=bind,target=/tmp/context \
+    rsync -a --no-owner --no-group --exclude=/third_party /tmp/context/ "${SB_HOME}/" && \
+    python3 -m pip install .[amdworker] && \
+    CXX=/opt/rocm/bin/hipcc make cppbuild && \
     make postinstall && \
-    rm -rf .git
+    rm -rf .git build superbench.egg-info .eggs
 
 # Fix stale hypothesis plugin from base image (imports removed pkg_resources)
 # and add test dependencies missing from the base image.

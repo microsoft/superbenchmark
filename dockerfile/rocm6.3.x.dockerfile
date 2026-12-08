@@ -140,10 +140,11 @@ ADD third_party third_party
 
 RUN make RCCL_HOME=/opt/rocm ROCBLAS_BRANCH=release-staging/rocm-rel-6.3 HIPBLASLT_BRANCH=release-staging/rocm-rel-6.3 ROCM_VER=rocm-5.5.0 -C third_party rocm -o cpu_hpl -o cpu_stream -o megatron_lm -o rocm_megatron_lm
 
-ADD . .
 ENV USE_HIP_DATATYPE=1
 ENV USE_HIPBLAS_COMPUTETYPE=1
-RUN python3 -m pip install --no-build-isolation .[amdworker]  && \
-    CXX=/opt/rocm/bin/hipcc make cppbuild  && \
+RUN --mount=type=bind,target=/tmp/context \
+    rsync -a --no-owner --no-group --exclude=/third_party /tmp/context/ "${SB_HOME}/" && \
+    python3 -m pip install --no-build-isolation .[amdworker] && \
+    CXX=/opt/rocm/bin/hipcc make cppbuild && \
     make postinstall && \
-    rm -rf .git
+    rm -rf .git build superbench.egg-info .eggs

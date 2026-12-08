@@ -187,8 +187,7 @@ ADD dockerfile/etc /opt/microsoft/
 
 WORKDIR ${SB_HOME}
 
-# Copy everything before release clones so legacy submodules cannot overlay them later.
-ADD . .
+ADD third_party third_party
 # Build the CUDA targets (the `cuda` aggregate; MSCCL is not included). mpicc comes from the
 # base image's HPC-X 2.51 via the PATH set above.
 RUN make -C third_party cuda NUM_MAKE_JOBS=${NUM_MAKE_JOBS}
@@ -205,8 +204,10 @@ RUN f=${SB_MICRO_PATH}/bin/streamOlympus; \
     fi
 
 # Keep the base image's setuptools version for NVIDIA ModelOpt compatibility.
-RUN python3 -m pip install --upgrade setuptools==81.0.0 && \
+RUN --mount=type=bind,target=/tmp/context \
+    rsync -a --no-owner --no-group --exclude=/third_party /tmp/context/ "${SB_HOME}/" && \
+    python3 -m pip install --upgrade setuptools==81.0.0 && \
     python3 -m pip install --no-cache-dir .[nvworker] && \
     make cppbuild && \
     make postinstall && \
-    rm -rf .git
+    rm -rf .git build superbench.egg-info .eggs

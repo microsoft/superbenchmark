@@ -47,6 +47,7 @@ RUN apt-get update && \
     openssh-client \
     openssh-server \
     pciutils \
+    rsync \
     sudo \
     util-linux \
     vim \
@@ -164,9 +165,10 @@ RUN curl https://sh.rustup.rs -sSf | sh -s -- -y && \
     rustup self uninstall -y && \
     rm -rf /root/.cargo /root/.rustup
 
-ADD . .
-RUN python3 -m pip install --upgrade setuptools==65.7 importlib_metadata==6.8.0 && \
+RUN --mount=type=bind,target=/tmp/context \
+    rsync -a --no-owner --no-group --exclude=/third_party /tmp/context/ "${SB_HOME}/" && \
+    python3 -m pip install --upgrade setuptools==65.7 importlib_metadata==6.8.0 && \
     python3 -m pip install --no-cache-dir .[nvworker] && \
     make cppbuild && \
     make postinstall && \
-    rm -rf .git
+    rm -rf .git build superbench.egg-info .eggs

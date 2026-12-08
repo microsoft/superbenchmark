@@ -200,9 +200,10 @@ RUN f=${SB_MICRO_PATH}/bin/streamOlympus; \
     if printf '%s\n' "$output" | grep -Eq 'not found|undefined symbol'; then exit 1; fi; \
     fi
 
-ADD . .
-RUN python3 -m pip install --upgrade setuptools==78.1.0 && \
+RUN --mount=type=bind,target=/tmp/context \
+    rsync -a --no-owner --no-group --exclude=/third_party /tmp/context/ "${SB_HOME}/" && \
+    python3 -m pip install --upgrade setuptools==78.1.0 && \
     python3 -m pip install --no-cache-dir .[nvworker] && \
     make cppbuild && \
     make postinstall && \
-    rm -rf .git
+    rm -rf .git build superbench.egg-info .eggs
