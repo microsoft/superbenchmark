@@ -187,6 +187,11 @@ ADD dockerfile/etc /opt/microsoft/
 
 WORKDIR ${SB_HOME}
 
+COPY requirements/ansible.txt requirements/ansible.txt
+COPY Makefile ./
+RUN python3 -m pip install --no-cache-dir -r requirements/ansible.txt && \
+    make postinstall
+
 # Copy everything before release clones so legacy submodules cannot overlay them later.
 ADD . .
 # Build the CUDA targets (the `cuda` aggregate; MSCCL is not included). mpicc comes from the
@@ -206,7 +211,6 @@ RUN f=${SB_MICRO_PATH}/bin/streamOlympus; \
 
 # Keep the base image's setuptools version for NVIDIA ModelOpt compatibility.
 RUN python3 -m pip install --upgrade setuptools==81.0.0 && \
-    python3 -m pip install --no-cache-dir .[nvworker] && \
+    python3 -m pip install --no-cache-dir -c requirements/ansible.txt .[nvworker] && \
     make cppbuild && \
-    make postinstall && \
     rm -rf .git

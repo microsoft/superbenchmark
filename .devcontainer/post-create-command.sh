@@ -4,7 +4,8 @@ set -e
 export PATH=${HOME}/.local/bin:${PATH}
 
 # install python packages
-pip install .[develop,cpuworker] --user --no-cache-dir --progress-bar=off --use-feature=in-tree-build
+pip install -c requirements/ansible.txt .[develop,cpuworker] --user --no-cache-dir --progress-bar=off --use-feature=in-tree-build
+make postinstall
 pre-commit install --install-hooks
 
 # install nodejs packages
