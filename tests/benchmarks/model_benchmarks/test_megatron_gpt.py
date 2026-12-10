@@ -452,6 +452,24 @@ class MegatronGPTTest(BenchmarkTestCase, unittest.TestCase):
         expected_units = normalize_command(expected_command)
         self.assertEqual(actual_units, expected_units)
 
+    def test_megatron_extra_options(self):
+        """Forward quoted options for the bundled Megatron version and reject invalid quoting."""
+        (benchmark_cls, _) = BenchmarkRegistry._BenchmarkRegistry__select_benchmark(self.benchmark_name, Platform.ROCM)
+        Path(self._tmp_dir, 'pretrain_gpt.py').touch()
+        parameters = f'--code_base {self._tmp_dir} --mock_data --num_gpus 1'
+        extra = '--vocab-size 128 --attention-backend unfused --load "a checkpoint path"'
+        mpi_env = {'OMPI_COMM_WORLD_SIZE': '1', 'OMPI_COMM_WORLD_LOCAL_SIZE': '1', 'OMPI_COMM_WORLD_RANK': '0'}
+        with mock.patch.dict(os.environ, mpi_env):
+            benchmark = benchmark_cls(self.benchmark_name, parameters=f'{parameters} --extra={shlex.quote(extra)}')
+            self.assertTrue(benchmark._preprocess())
+            command = benchmark._megatron_command(Precision.BFLOAT16)
+            self.assertEqual(shlex.split(command)[-6:], shlex.split(extra))
+
+            invalid = shlex.quote('--load "unterminated')
+            benchmark = benchmark_cls(self.benchmark_name, parameters=f'{parameters} --extra={invalid}')
+            self.assertFalse(benchmark._preprocess())
+            self.assertEqual(benchmark.return_code, ReturnCode.INVALID_ARGUMENT)
+
     def test_deepseek_v2_command(self):
         """Test v2 command."""
         # test deepspeed with megatron

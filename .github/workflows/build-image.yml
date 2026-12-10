@@ -106,6 +106,12 @@ jobs:
           platforms: linux/amd64
           runner: [self-hosted, linux/amd64, rocm]
           build_args: "NUM_MAKE_JOBS=8"
+        - name: rocm10.3.0
+          dockerfile: rocm10.3.0
+          tags: superbench/main:rocm10.3.0
+          platforms: linux/amd64
+          runner: [self-hosted, linux/amd64, rocm]
+          build_args: "NUM_MAKE_JOBS=2"
     steps:
       - name: Checkout
         uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2.8.0
