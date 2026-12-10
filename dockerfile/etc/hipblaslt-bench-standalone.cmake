@@ -90,6 +90,9 @@ target_compile_definitions(hipblaslt-clients-common
         # this, hipblasLtHalf is the struct version with no operator float,
         # which breaks hipblaslt_ostream.hpp.
         ROCM_USE_FLOAT16
+        # Also from the in-tree hipblaslt target's build interface; keeps the
+        # bench compiled the same way as the upstream client build.
+        __HIP_HCC_COMPAT_MODE__=1
         __HIP_PLATFORM_AMD__
         HIPBLASLT_BENCH
 )
