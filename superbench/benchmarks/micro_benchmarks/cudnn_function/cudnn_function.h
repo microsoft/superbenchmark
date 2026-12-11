@@ -3,8 +3,10 @@
 
 #pragma once
 
+#include <algorithm>
 #include <chrono>
 #include <iomanip>
+#include <stdexcept>
 #include <tuple>
 
 #include "cudnn_config.h"
@@ -18,7 +20,10 @@ namespace cudnn_test {
  */
 template <typename T1, typename T2> class CudnnFunction : public CudnnConfig {
   protected:
-    cudnnHandle_t cudnn_handle;
+    cudnnHandle_t cudnn_handle = nullptr;
+    cudaStream_t stream_ = nullptr;
+    cudaGraph_t graph_ = nullptr;
+    cudaGraphExec_t graph_exec_ = nullptr;
     TensorDescriptorNd<T1> x_desc_;
     FilterDescriptorNd<T1> w_desc_;
     ConvolutionDescriptor<T2> conv_desc_;
@@ -65,12 +70,37 @@ template <typename T1, typename T2> class CudnnFunction : public CudnnConfig {
      * @brief Destroy the Cudnn Function object, including free cuda memory and handle of cudnn and curand
      */
     virtual ~CudnnFunction() {
-        // free context and memory
-        CUDA_SAFE_CALL(cudaFree(fwd_workspace_));
-        CUDA_SAFE_CALL(cudaFree(x));
-        CUDA_SAFE_CALL(cudaFree(filter));
-        CUDA_SAFE_CALL(cudaFree(h));
-        cudnn_handle_free(&this->cudnn_handle);
+        // free context and memory without throwing during stack unwinding
+        if (stream_ != nullptr) {
+            cudaStreamCaptureStatus status = cudaStreamCaptureStatusNone;
+            if (cudaStreamIsCapturing(stream_, &status) == cudaSuccess && status != cudaStreamCaptureStatusNone) {
+                cudaGraph_t abandoned = nullptr;
+                cudaStreamEndCapture(stream_, &abandoned);
+                if (abandoned != nullptr) {
+                    cudaGraphDestroy(abandoned);
+                }
+            }
+            cudaStreamSynchronize(stream_);
+        }
+        if (graph_exec_ != nullptr) {
+            cudaGraphExecDestroy(graph_exec_);
+        }
+        if (graph_ != nullptr) {
+            cudaGraphDestroy(graph_);
+        }
+        if (stream_ != nullptr) {
+            if (this->cudnn_handle != nullptr) {
+                cudnnSetStream(this->cudnn_handle, nullptr);
+            }
+            cudaStreamDestroy(stream_);
+        }
+        cudaFree(fwd_workspace_);
+        cudaFree(x);
+        cudaFree(filter);
+        cudaFree(h);
+        if (this->cudnn_handle != nullptr) {
+            cudnnDestroy(this->cudnn_handle);
+        }
     }
     /**
      * @brief The main procedure for cudnn function test, including warmup, function test and time measurement
@@ -124,13 +154,37 @@ template <typename T1, typename T2> void CudnnFunction<T1, T2>::benchmark() {
     // Allocate memory and fill with data of input and output tensor
     prepare_input();
 
+    if (get_cuda_graph()) {
+        CUDA_SAFE_CALL(cudaStreamCreateWithFlags(&stream_, cudaStreamNonBlocking));
+        CHECK_CUDNN_ERROR(cudnnSetStream(this->cudnn_handle, stream_));
+    }
+
     // Warm up
-    for (int i = 0; i < warm_up; ++i) {
+    const int warmup_steps = get_cuda_graph() ? std::max(warm_up, 1) : warm_up;
+    for (int i = 0; i < warmup_steps; ++i) {
         for (int j = 0; j < num_in_step; j++) {
             kernel_entry();
         }
     }
-    CUDA_SAFE_CALL(cudaDeviceSynchronize());
+    CUDA_SAFE_CALL(get_cuda_graph() ? cudaStreamSynchronize(stream_) : cudaDeviceSynchronize());
+
+    if (get_cuda_graph()) {
+        CUDA_SAFE_CALL(cudaStreamBeginCapture(stream_, cudaStreamCaptureModeThreadLocal));
+        kernel_entry();
+        CUDA_SAFE_CALL(cudaStreamEndCapture(stream_, &graph_));
+        size_t graph_nodes = 0;
+        CUDA_SAFE_CALL(cudaGraphGetNodes(graph_, nullptr, &graph_nodes));
+        if (graph_nodes == 0) {
+            throw std::runtime_error(get_name() + ": captured empty CUDA Graph");
+        }
+#if CUDART_VERSION >= 12000
+        CUDA_SAFE_CALL(cudaGraphInstantiate(&graph_exec_, graph_, 0));
+#else
+        CUDA_SAFE_CALL(cudaGraphInstantiate(&graph_exec_, graph_, nullptr, nullptr, 0));
+#endif
+        CUDA_SAFE_CALL(cudaGraphLaunch(graph_exec_, stream_));
+        CUDA_SAFE_CALL(cudaStreamSynchronize(stream_));
+    }
 
     // Prepare some varibles for time measurement
     std::vector<float> iteration_time;
@@ -138,10 +192,17 @@ template <typename T1, typename T2> void CudnnFunction<T1, T2>::benchmark() {
     for (int i_ = 0; i_ < num_test; i_++) {
         // Collect time within each step, including #num_in_step times function invoking
         auto start = std::chrono::high_resolution_clock::now();
-        for (int j = 0; j < num_in_step; j++) {
-            kernel_entry();
+        if (get_cuda_graph()) {
+            for (int j = 0; j < num_in_step; j++) {
+                CUDA_SAFE_CALL(cudaGraphLaunch(graph_exec_, stream_));
+            }
+            CUDA_SAFE_CALL(cudaStreamSynchronize(stream_));
+        } else {
+            for (int j = 0; j < num_in_step; j++) {
+                kernel_entry();
+            }
+            CUDA_SAFE_CALL(cudaDeviceSynchronize());
         }
-        CUDA_SAFE_CALL(cudaDeviceSynchronize());
         auto end = std::chrono::high_resolution_clock::now();
 
         // Convert step time to single function duration and update min and max duration
@@ -160,6 +221,9 @@ template <typename T1, typename T2> void CudnnFunction<T1, T2>::benchmark() {
     // Output results
     std::cout << "[function config]: " << this->get_function_str() << std::endl;
     std::cout << "[resolved_types]: inputType=" << input_type << ",convType=" << conv_type << std::endl;
+    if (get_cuda_graph()) {
+        std::cout << "[cuda_graph]: 1" << std::endl;
+    }
     std::cout << "[raw_data]: ";
     for (int i = 0; i < iteration_time.size(); i++) {
         std::cout << iteration_time[i] << ",";

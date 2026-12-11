@@ -162,6 +162,11 @@ The benchmark already supports `--enable_auto_algo` (off by default), which call
 `cudnnFindConvolution*Algorithm` before timing to choose an algorithm for each
 convolution. Without it, the configured legacy convolution algorithm is used.
 This option predates CUDA 13.4; it does not benchmark the algorithm search itself.
+It also supports `--enable_cuda_graph` (off by default), which captures each
+configured convolution into a CUDA Graph after warmup on a dedicated stream and
+replays `cudaGraphLaunch` in the timed loop to reduce per-call cuDNN
+host-dispatch overhead when GPU kernel latency is shorter than host submission
+time.
 
 Each convolution config specifies `inputType` (tensor and filter storage
 `cudnnDataType_t`, such as `0` for `CUDNN_DATA_FLOAT` and `2` for

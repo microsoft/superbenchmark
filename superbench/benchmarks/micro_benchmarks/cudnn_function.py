@@ -364,6 +364,13 @@ class CudnnBenchmark(MicroBenchmarkWithInvoke):
             required=False,
             help='Whether to use auto algorithm selection.'
         )
+        self._parser.add_argument(
+            '--enable_cuda_graph',
+            action='store_true',
+            default=False,
+            required=False,
+            help='Whether to capture and replay each convolution with CUDA Graph.'
+        )
 
     def _preprocess(self):
         """Preprocess/preparation operations before the benchmarking.
@@ -382,6 +389,8 @@ class CudnnBenchmark(MicroBenchmarkWithInvoke):
         command += (' --random_seed ' + str(self._args.random_seed))
         if self._args.enable_auto_algo:
             command += (' --enable_auto_algo')
+        if self._args.enable_cuda_graph:
+            command += (' --enable_cuda_graph')
 
         try:
             if not self._args.config_json_str:
@@ -429,18 +438,12 @@ class CudnnBenchmark(MicroBenchmarkWithInvoke):
                     metric = metric + '_' + key + '_' + str(cmd_config[key])
             metric = metric.replace(' ', '').replace(',', '_')
 
-            error = False
             raw_data = []
             for line in lines:
                 if '[raw_data]' in line:
-                    raw_data = line[line.index('[raw_data]: ') + len('[raw_data]: '):]
-                    raw_data = raw_data.split(',')
-                    raw_data.pop()
-                    raw_data = [float(item) for item in raw_data]
-                    self._result.add_result(metric.lower() + '_time', statistics.mean(raw_data) * 1000)
-                    self._result.add_raw_data(metric.lower() + '_time', raw_data, self._args.log_raw_data)
-                if 'Error' in line:
-                    error = True
+                    raw_data = [float(item) for item in line.split('[raw_data]: ', 1)[1].split(',')[:-1]]
+            graph_ok = not self._args.enable_cuda_graph or '[cuda_graph]: 1' in lines
+            error = 'Error' in raw_output or not raw_data or not graph_ok
         except BaseException as e:
             logger.error(
                 'Cannot extract results from cudnn functions - round: {}, index of cmd: {}, \
@@ -457,6 +460,8 @@ class CudnnBenchmark(MicroBenchmarkWithInvoke):
             )
             self._result.add_result(metric.lower() + '_time', -1)
             return False
+        self._result.add_result(metric.lower() + '_time', statistics.mean(raw_data) * 1000)
+        self._result.add_raw_data(metric.lower() + '_time', raw_data, self._args.log_raw_data)
         return True
 
 

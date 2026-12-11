@@ -10,6 +10,7 @@
 #include <fstream>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -85,6 +86,7 @@ class Options {
     int random_seed;
     std::string para_info_json;
     bool auto_algo;
+    bool cuda_graph;
 
     /**
      * @brief Construct a new Command Line object
@@ -104,6 +106,7 @@ class Options {
         random_seed = (random_seed == 0 ? time(NULL) : random_seed);
         para_info_json = get_cmd_line_argument_string("--config_json");
         auto_algo = get_cmd_line_argument_bool("--enable_auto_algo");
+        cuda_graph = get_cmd_line_argument_bool("--enable_cuda_graph");
         para_info_json =
             para_info_json == ""
                 ? R"({"algo":0,"arrayLength":2,"convType":0,"dilationA":[1,1],"filterStrideA":[1,1],"filterDims":[32,128,3,3],"inputDims":[32,128,14,14],"inputStride":[25088,196,14,1],"inputType":0,"mode":1, "name":"cudnnConvolutionBackwardFilter","outputDims":[32,32,14,14],"outputStride":[6272,196,14,1],"padA":[1,1],"tensorOp":false})"
@@ -194,20 +197,20 @@ void run_benchmark(Options &options) {
         function.set_num_in_step(options.num_in_step);
         function.set_random_seed(options.random_seed);
         function.set_auto_algo(options.auto_algo);
+        function.set_cuda_graph(options.cuda_graph);
         if (function.get_input_type() == CUDNN_DATA_FLOAT && function.get_conv_type() == CUDNN_DATA_FLOAT) {
-            auto p_function = get_cudnn_function_pointer<float, float>(function);
+            std::unique_ptr<CudnnFunction<float, float>> p_function(get_cudnn_function_pointer<float, float>(function));
             p_function->benchmark();
-            delete p_function;
         } else {
             if (function.get_input_type() == CUDNN_DATA_HALF && function.get_conv_type() == CUDNN_DATA_FLOAT) {
-                auto p_function = get_cudnn_function_pointer<half, float>(function);
+                std::unique_ptr<CudnnFunction<half, float>> p_function(
+                    get_cudnn_function_pointer<half, float>(function));
                 p_function->benchmark();
-                delete p_function;
             } else {
                 if (function.get_input_type() == CUDNN_DATA_HALF && function.get_conv_type() == CUDNN_DATA_HALF) {
-                    auto p_function = get_cudnn_function_pointer<half, half>(function);
+                    std::unique_ptr<CudnnFunction<half, half>> p_function(
+                        get_cudnn_function_pointer<half, half>(function));
                     p_function->benchmark();
-                    delete p_function;
                 } else {
                     throw std::invalid_argument(
                         "invalid inputType (" + std::to_string(static_cast<int>(function.get_input_type())) +
