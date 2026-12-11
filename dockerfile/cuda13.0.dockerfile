@@ -139,7 +139,9 @@ RUN cd /tmp && \
     cd ucx-${UCX_VERSION} && \
     ./contrib/configure-release-mt --prefix=/usr/local && \
     make -j ${NUM_MAKE_JOBS} && \
-    make install
+    make install && \
+    cd / && \
+    rm -rf /tmp/ucx-${UCX_VERSION}*
 
 ENV PATH="${PATH}" \
     LD_LIBRARY_PATH="/usr/local/lib:/usr/local/mpi/lib:/opt/superbench/lib:${LD_LIBRARY_PATH}" \

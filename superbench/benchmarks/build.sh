@@ -16,5 +16,6 @@ for dir in micro_benchmarks/*/ ; do
         cmake -DCMAKE_PREFIX_PATH=$MPI_HOME -DCMAKE_INSTALL_PREFIX=$SB_MICRO_PATH -DCMAKE_BUILD_TYPE=Release -S $SOURCE_DIR -B $BUILD_ROOT
         cmake --build $BUILD_ROOT
         cmake --install $BUILD_ROOT
+        rm -rf "$BUILD_ROOT"
     fi
 done
