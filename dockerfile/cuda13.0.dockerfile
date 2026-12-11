@@ -154,9 +154,10 @@ WORKDIR ${SB_HOME}
 ADD third_party third_party
 RUN make -C third_party cuda
 
-ADD . .
-RUN python3 -m pip install --upgrade setuptools==78.1.0 && \
+RUN --mount=type=bind,target=/tmp/context \
+    rsync -a --no-owner --no-group --exclude=/third_party /tmp/context/ "${SB_HOME}/" && \
+    python3 -m pip install --upgrade setuptools==78.1.0 && \
     python3 -m pip install --no-cache-dir .[nvworker] && \
     make cppbuild && \
     make postinstall && \
-    rm -rf .git
+    rm -rf .git build superbench.egg-info .eggs
