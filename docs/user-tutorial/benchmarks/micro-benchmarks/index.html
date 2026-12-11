@@ -10,7 +10,7 @@
 
 
 <link rel="search" type="application/opensearchdescription+xml" title="SuperBench" href="/superbenchmark/opensearch.xml"><link rel="stylesheet" href="/superbenchmark/assets/css/styles.cfec0b37.css">
-<script src="/superbenchmark/assets/js/runtime~main.5b70a957.js" defer="defer"></script>
+<script src="/superbenchmark/assets/js/runtime~main.99ed05d9.js" defer="defer"></script>
 <script src="/superbenchmark/assets/js/main.61b697b2.js" defer="defer"></script>
 </head>
 <body>
@@ -103,6 +103,13 @@ performance measurements.</p>
 <code>cudnnFindConvolution*Algorithm</code> before timing to choose an algorithm for each
 convolution. Without it, the configured legacy convolution algorithm is used.
 This option predates CUDA 13.4; it does not benchmark the algorithm search itself.</p>
+<p>Each convolution config specifies <code>inputType</code> (tensor and filter storage
+<code>cudnnDataType_t</code>, such as <code>0</code> for <code>CUDNN_DATA_FLOAT</code> and <code>2</code> for
+<code>CUDNN_DATA_HALF</code>) independently from <code>convType</code> (convolution compute
+<code>cudnnDataType_t</code>). Stored <code>cudnn-function/name_cudnnconvolution*_inputtype_2_*_time</code>
+baselines captured before <code>convType</code> and <code>inputType</code> were decoupled measured
+<code>CUDNN_DATA_FLOAT</code> storage and should be refreshed when upgrading container
+images.</p>
 <p>With cuDNN 9.26 in the CUDA 13.4 image, these convolution benchmarks can use
 compute capability 10.7. The
 <a href="https://docs.nvidia.com/deeplearning/cudnn/backend/v9.26.0/release-notes.html#cudnn-9-26-0" target="_blank" rel="noopener noreferrer" class="">cuDNN 9.26 release notes</a>
