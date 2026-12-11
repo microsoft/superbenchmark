@@ -111,7 +111,9 @@ ENV ROCM_PATH=/opt/rocm \
 
 # Use a venv so pip does not replace Ubuntu-managed Python packages.
 ARG ROCM_VERSION=10.3.0a20261201
-ENV VIRTUAL_ENV=/opt/venv
+ENV VIRTUAL_ENV=/opt/venv \
+    PIP_NO_CACHE_DIR=1 \
+    SB_CLEAN_BUILD=1
 ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
 RUN python3 -m venv "${VIRTUAL_ENV}" && \
     python3 -m pip install --no-cache-dir \
