@@ -264,3 +264,4 @@ endif
 	$(CUTLASS_PATCHES)
 	$(call cutlass_build,$(CUTLASS_ARCHS),$(CUTLASS_KERNS),$(SB_MICRO_PATH),./cutlass/build)
 	$(if $(CUTLASS_SM107_KERNS),$(call cutlass_build,"107a",$(CUTLASS_SM107_KERNS),$(CUTLASS_SM107_PREFIX),./cutlass/build_sm107))
+	rm -rf ./cutlass

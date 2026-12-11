@@ -19,7 +19,9 @@ FROM nvcr.io/nvidia/pytorch:25.08-py3
 
 LABEL maintainer="SuperBench"
 
-ENV DEBIAN_FRONTEND=noninteractive
+ENV DEBIAN_FRONTEND=noninteractive \
+    PIP_NO_CACHE_DIR=1 \
+    SB_CLEAN_BUILD=1
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
@@ -132,7 +134,9 @@ RUN cd /tmp && \
     cd ucx-${UCX_VERSION} && \
     ./contrib/configure-release-mt --prefix=/usr/local && \
     make -j ${NUM_MAKE_JOBS} && \
-    make install
+    make install && \
+    cd / && \
+    rm -rf /tmp/ucx-${UCX_VERSION}*
 
 ENV PATH="${PATH}" \
     LD_LIBRARY_PATH="/usr/local/lib:/usr/local/mpi/lib:/opt/superbench/lib:${LD_LIBRARY_PATH}" \

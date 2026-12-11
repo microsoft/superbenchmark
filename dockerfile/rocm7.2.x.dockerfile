@@ -29,7 +29,9 @@ LABEL maintainer="SuperBench"
 ARG AMDGPU_TARGETS="gfx942 gfx950"
 ENV AMDGPU_TARGETS="${AMDGPU_TARGETS}"
 
-ENV DEBIAN_FRONTEND=noninteractive
+ENV DEBIAN_FRONTEND=noninteractive \
+    PIP_NO_CACHE_DIR=1 \
+    SB_CLEAN_BUILD=1
 RUN apt-get update && \
     apt-get -q install -y --no-install-recommends  \
     autoconf \

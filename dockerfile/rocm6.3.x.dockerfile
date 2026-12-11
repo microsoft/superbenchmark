@@ -29,7 +29,9 @@ RUN python3 -m pip install --no-cache-dir "botocore==1.35.98" "boto3==1.35.98"
 
 LABEL maintainer="SuperBench"
 
-ENV DEBIAN_FRONTEND=noninteractive
+ENV DEBIAN_FRONTEND=noninteractive \
+    PIP_NO_CACHE_DIR=1 \
+    SB_CLEAN_BUILD=1
 RUN apt-get update && \
     apt-get -q install -y --no-install-recommends  \
     autoconf \

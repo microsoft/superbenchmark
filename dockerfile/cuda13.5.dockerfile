@@ -75,7 +75,9 @@ FROM nvcr.io/nvidia/pytorch:26.11-py3@sha256:0d31ce7e80cda1b1f07357004530a2f41d6
 
 LABEL maintainer="SuperBench"
 
-ENV DEBIAN_FRONTEND=noninteractive
+ENV DEBIAN_FRONTEND=noninteractive \
+    PIP_NO_CACHE_DIR=1 \
+    SB_CLEAN_BUILD=1
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
