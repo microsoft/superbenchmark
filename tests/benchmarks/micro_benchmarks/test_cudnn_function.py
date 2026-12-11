@@ -26,6 +26,9 @@ def test_cudnn_functions():
         # Unsupported convolutions still emit a timing metric with value -1.
         assert len(values) == 1 and 0 < values[0] < math.inf, metric
         assert len(benchmark.raw_data[metric][0]) == benchmark._args.num_steps, metric
+    raw_blob = str(benchmark.raw_data)
+    assert raw_blob.count('[resolved_types]: inputType=0,convType=0') == 9
+    assert raw_blob.count('[resolved_types]: inputType=2,convType=0') == 9
 
     # Test for custom configuration
     custom_config_str = '{"algo":0,"arrayLength":2,"convType":0,"dilationA":[1,1],"filterStrideA":[1,1],' \
@@ -100,12 +103,15 @@ def test_cudnn_functions():
     assert ('raw_output_0' in benchmark.raw_data)
     assert (len(benchmark.raw_data['raw_output_0']) == 1)
     assert (isinstance(benchmark.raw_data['raw_output_0'][0], str))
+    assert '[resolved_types]: inputType=0,convType=0' in benchmark.raw_data['raw_output_0'][0]
+    assert '[resolved_types]: inputType=2,convType=0' in benchmark.raw_data['raw_output_1'][0]
 
     assert (2 + benchmark.default_metric_count == len(benchmark.result))
     for metric in list(benchmark.result.keys()):
         assert (len(benchmark.result[metric]) == 1)
         assert (isinstance(benchmark.result[metric][0], numbers.Number))
         if metric != 'return_code':
+            assert 0 < benchmark.result[metric][0] < math.inf
             assert (len(benchmark.raw_data[metric][0]) == benchmark._args.num_steps)
 
     # Test for auto_algo parameter
@@ -130,3 +136,44 @@ def test_cudnn_functions():
         assert (isinstance(benchmark.result[metric][0], numbers.Number))
         if metric != 'return_code':
             assert (len(benchmark.raw_data[metric][0]) == benchmark._args.num_steps)
+
+
+@decorator.cuda_test
+def test_cudnn_function_data_types():
+    """Test cudnn-function <half, half> execution and invalid config diagnostics."""
+    half_half_config = (
+        '{"algo":1,"arrayLength":2,"convType":2,"dilationA":[1,1],"filterStrideA":[1,1],'
+        '"filterDims":[32,128,3,3],"inputDims":[32,128,14,14],"inputStride":[25088,196,14,1],"inputType":2,'
+        '"mode":1,"name":"cudnnConvolutionForward","outputDims":[32,32,14,14],'
+        '"outputStride":[6272,196,14,1],"padA":[1,1],"tensorOp":true}'
+    )
+    context = BenchmarkRegistry.create_benchmark_context(
+        'cudnn-function',
+        platform=Platform.CUDA,
+        parameters=f"--num_warmup 2 --num_steps 2 --num_in_step 10 --config_json_str '{half_half_config}'"
+    )
+    benchmark = BenchmarkRegistry.launch_benchmark(context)
+    assert benchmark.return_code == ReturnCode.SUCCESS
+    assert '[resolved_types]: inputType=2,convType=2' in benchmark.raw_data['raw_output_0'][0]
+    half_timings = [values[0] for metric, values in benchmark.result.items() if metric.endswith('_time')]
+    assert len(half_timings) == 1 and 0 < half_timings[0] < math.inf
+
+    invalid_type_config = half_half_config.replace('"inputType":2', '"inputType":0')
+    context = BenchmarkRegistry.create_benchmark_context(
+        'cudnn-function',
+        platform=Platform.CUDA,
+        parameters=f"--num_warmup 1 --num_steps 1 --num_in_step 1 --config_json_str '{invalid_type_config}'"
+    )
+    benchmark = BenchmarkRegistry.launch_benchmark(context)
+    assert benchmark.return_code == ReturnCode.MICROBENCHMARK_RESULT_PARSING_FAILURE
+    assert 'Error: invalid inputType (0) and convType (2)' in benchmark.raw_data['raw_output_0'][0]
+
+    invalid_name_config = half_half_config.replace('cudnnConvolutionForward', 'cudnnConvolutionInvalid')
+    context = BenchmarkRegistry.create_benchmark_context(
+        'cudnn-function',
+        platform=Platform.CUDA,
+        parameters=f"--num_warmup 1 --num_steps 1 --num_in_step 1 --config_json_str '{invalid_name_config}'"
+    )
+    benchmark = BenchmarkRegistry.launch_benchmark(context)
+    assert benchmark.return_code == ReturnCode.MICROBENCHMARK_RESULT_PARSING_FAILURE
+    assert 'Error: invalid input function name: cudnnConvolutionInvalid' in benchmark.raw_data['raw_output_0'][0]

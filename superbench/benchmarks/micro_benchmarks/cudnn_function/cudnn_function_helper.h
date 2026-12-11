@@ -171,7 +171,7 @@ template <typename T1, typename T2> CudnnFunction<T1, T2> *get_cudnn_function_po
     case e_cudnnConvolutionBackwardFilter:
         return new ConvolutionBackwardFilterFunction<T1, T2>(function);
     default:
-        throw "invalid function name";
+        throw std::invalid_argument("invalid function name: " + function.get_name());
     }
 }
 
@@ -209,7 +209,9 @@ void run_benchmark(Options &options) {
                     p_function->benchmark();
                     delete p_function;
                 } else {
-                    throw "invalid input and conv type";
+                    throw std::invalid_argument(
+                        "invalid inputType (" + std::to_string(static_cast<int>(function.get_input_type())) +
+                        ") and convType (" + std::to_string(static_cast<int>(function.get_conv_type())) + ")");
                 }
             }
         }

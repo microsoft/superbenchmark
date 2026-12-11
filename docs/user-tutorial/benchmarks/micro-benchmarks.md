@@ -163,6 +163,14 @@ The benchmark already supports `--enable_auto_algo` (off by default), which call
 convolution. Without it, the configured legacy convolution algorithm is used.
 This option predates CUDA 13.4; it does not benchmark the algorithm search itself.
 
+Each convolution config specifies `inputType` (tensor and filter storage
+`cudnnDataType_t`, such as `0` for `CUDNN_DATA_FLOAT` and `2` for
+`CUDNN_DATA_HALF`) independently from `convType` (convolution compute
+`cudnnDataType_t`). Stored `cudnn-function/name_cudnnconvolution*_inputtype_2_*_time`
+baselines captured before `convType` and `inputType` were decoupled measured
+`CUDNN_DATA_FLOAT` storage and should be refreshed when upgrading container
+images.
+
 With cuDNN 9.26 in the CUDA 13.4 image, these convolution benchmarks can use
 compute capability 10.7. The
 [cuDNN 9.26 release notes](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.26.0/release-notes.html#cudnn-9-26-0)
