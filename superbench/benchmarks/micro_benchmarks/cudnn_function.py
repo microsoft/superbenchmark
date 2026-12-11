@@ -364,6 +364,13 @@ class CudnnBenchmark(MicroBenchmarkWithInvoke):
             required=False,
             help='Whether to use auto algorithm selection.'
         )
+        self._parser.add_argument(
+            '--enable_cuda_graph',
+            action='store_true',
+            default=False,
+            required=False,
+            help='Whether to capture and replay each convolution with CUDA Graph.'
+        )
 
     def _preprocess(self):
         """Preprocess/preparation operations before the benchmarking.
@@ -382,6 +389,8 @@ class CudnnBenchmark(MicroBenchmarkWithInvoke):
         command += (' --random_seed ' + str(self._args.random_seed))
         if self._args.enable_auto_algo:
             command += (' --enable_auto_algo')
+        if self._args.enable_cuda_graph:
+            command += (' --enable_cuda_graph')
 
         try:
             if not self._args.config_json_str:
