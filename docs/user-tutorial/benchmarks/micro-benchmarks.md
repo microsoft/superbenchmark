@@ -102,10 +102,9 @@ The ROCm `hipblaslt-gemm` benchmark accepts `--in_types` values `fp32`, `fp16` (
 (`gfx1250`), a compatible `hipblaslt-bench`, a dedicated `mxfp4` benchmark instance,
 `--transA T --transB N`, `--initialization` set to `maf2_0`, `hpl`, or `trig_float`,
 `--batch 0`, and `K` divisible by `32` (the default `transA=N` and `initialization=rand_int`
-are rejected). Numerical verification (`--verify`) requires passing `allclose` tolerances and
-`norm_error < 0.3` by default (override with `--mxfp4_max_norm_error <float>`). Because
-`--verify` computes a host CPU reference GEMM per problem, specify moderate `--shapes` (for
-example `130,128,512` and `256,256,2048`) rather than the `2048` to `8192` cubed defaults.
+are rejected). Numerical verification (`--verify`, which computes a host CPU reference GEMM per
+problem) requires passing `allclose` tolerances and `norm_error < 0.3` by default (override
+with `--mxfp4_max_norm_error <float>`).
 
 By default, the benchmark stops at the first failed datatype/shape command. To probe multiple
 datatypes on a new GPU or CUDA version, add `tolerant_fail: true` under the benchmark's
