@@ -3,7 +3,7 @@ FROM nvcr.io/nvidia/pytorch:25.08-py3
 # OS:
 #   - Ubuntu: 24.04
 #   - OpenMPI: 4.1.9a1
-#   - Docker Client: 20.10.8 (installed in this dockerfile)
+#   - Docker Client: 29.10.2 (client only)
 # NVIDIA:
 #   - CUDA: 13.0.0.044
 #   - cuDNN: 9.12.0.46
@@ -66,12 +66,19 @@ ARG NUM_MAKE_JOBS=
 ARG TARGETPLATFORM
 ARG TARGETARCH
 
-# Install Docker
-ENV DOCKER_VERSION=20.10.8
+# Install the Docker CLI client only (go1.27.5) and remove the unused Nsight EFA Go plugin.
+ENV DOCKER_VERSION=29.10.2
 RUN TARGETARCH_HW=$(uname -m) && \
-    wget -q https://download.docker.com/linux/static/stable/${TARGETARCH_HW}/docker-${DOCKER_VERSION}.tgz -O docker.tgz && \
-    tar --extract --file docker.tgz --strip-components 1 --directory /usr/local/bin/ && \
-    rm docker.tgz
+    case "${TARGETARCH_HW}" in \
+        aarch64) DOCKER_SHA256="c3d7cb4ea087a2259ff8f472a19d23ba09446a2f680ae0be8fa1ff6a5959e02b" ;; \
+        x86_64) DOCKER_SHA256="dad5400a24569ff4c5e2c37365016d1e77923fbcd28889af17016c5789c529f4" ;; \
+        *) echo "Unsupported architecture: ${TARGETARCH_HW}" >&2; exit 1 ;; \
+    esac && \
+    cd /tmp && \
+    wget -q "https://download.docker.com/linux/static/stable/${TARGETARCH_HW}/docker-cli_${DOCKER_VERSION}.tgz" -O docker-cli.tgz && \
+    echo "${DOCKER_SHA256}  docker-cli.tgz" | sha256sum -c - && \
+    tar --extract --file docker-cli.tgz --strip-components 1 --directory /usr/local/bin/ bin/docker && \
+    rm -f docker-cli.tgz /usr/local/cuda*/NsightSystems-cli-*/target-*/plugins/efa_metrics/nic_sampler
 
 # Update system config
 RUN mkdir -p /root/.ssh && \

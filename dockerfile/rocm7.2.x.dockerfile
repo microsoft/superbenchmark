@@ -4,7 +4,7 @@ FROM ${BASE_IMAGE}
 
 # OS:
 #   - Ubuntu: 24.04
-#   - Docker Client: 29.6.2 (client only)
+#   - Docker Client: 29.10.2 (client only)
 # ROCm:
 #   - ROCm: 7.2
 # Lib:
@@ -91,12 +91,13 @@ RUN cmake_version=$(cmake --version 2>/dev/null | awk 'NR == 1 { print $3 }') &&
 
 # Install the Docker CLI client only. SuperBench uses only the `docker` client (docker pull/run/rmi)
 # against an external/host daemon; the bundled dockerd/containerd/runc/shims are never used in-container,
-# so we extract just docker/docker to shrink the image and cut the CVE surface. Pinned to the latest static release.
-ENV DOCKER_VERSION=29.6.2
+# so we extract bin/docker from the standalone docker-cli release (go1.27.5).
+ENV DOCKER_VERSION=29.10.2
 RUN cd /tmp && \
-    wget -q https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_VERSION}.tgz -O docker.tgz && \
-    tar --extract --file docker.tgz --strip-components 1 --directory /usr/local/bin/ docker/docker && \
-    rm docker.tgz
+    wget -q "https://download.docker.com/linux/static/stable/x86_64/docker-cli_${DOCKER_VERSION}.tgz" -O docker-cli.tgz && \
+    echo "dad5400a24569ff4c5e2c37365016d1e77923fbcd28889af17016c5789c529f4  docker-cli.tgz" | sha256sum -c - && \
+    tar --extract --file docker-cli.tgz --strip-components 1 --directory /usr/local/bin/ bin/docker && \
+    rm -f docker-cli.tgz
 
 # Update system config
 RUN mkdir -p /root/.ssh && \
