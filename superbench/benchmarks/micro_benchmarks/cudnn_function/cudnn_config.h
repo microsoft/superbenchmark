@@ -46,7 +46,7 @@ class CudnnConfig {
         output_dims_; ///< array of outpur dimension that contain the size of the tensor for every dimension
     std::vector<int>
         output_stride_; ///< array of output dimension that contain the stride of the tensor for every dimension
-    int algo_;          ///< enumerant that specifies which convolution algorithm should be used to compute the results
+    int algo_ = 0;      ///< enumerant that specifies which convolution algorithm should be used to compute the results
     int array_length_;  ///< dimension of the convolution
     std::vector<int> padA_; ///< array of convolution dimension containing the zero-padding size for each dimension.
     std::vector<int>
@@ -58,7 +58,8 @@ class CudnnConfig {
     cudnnDataType_t input_type_;  ///< selects the tensor and filter storage data type
     cudnnDataType_t conv_type_;   ///< selects the data type in which the convolution will be done
     std::string function_str_;    ///< the str representing the cudnn function with params
-    bool auto_algo_;              ///< whether to use auto algo selection
+    bool auto_algo_ = false;      ///< whether to use auto algo selection
+    bool cuda_graph_ = false;     ///< whether to capture and replay kernel_entry() with CUDA Graph
 
   public:
     void set_num_test(int num_test) { this->num_test = num_test; }
@@ -82,6 +83,7 @@ class CudnnConfig {
     void set_conv_type(const cudnnDataType_t &conv_type) { conv_type_ = conv_type; }
     void set_function(const std::string &str) { function_str_ = str; }
     void set_auto_algo(bool auto_algo) { auto_algo_ = auto_algo; }
+    void set_cuda_graph(bool cuda_graph) { cuda_graph_ = cuda_graph; }
 
     std::vector<int> &get_input_dims() { return input_dims_; }
     std::vector<int> &get_input_stride() { return input_stride_; }
@@ -101,6 +103,7 @@ class CudnnConfig {
     cudnn_function_name_enum get_e_name() { return e_name; }
     std::string &get_function_str() { return function_str_; }
     bool get_auto_algo() { return auto_algo_; }
+    bool get_cuda_graph() const { return cuda_graph_; }
     /**
      * @brief Convert name string to enum name
      * @return cudnn_function_name_enum
