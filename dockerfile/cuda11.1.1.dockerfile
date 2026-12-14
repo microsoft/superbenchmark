@@ -3,7 +3,7 @@ FROM nvcr.io/nvidia/pytorch:20.12-py3
 # OS:
 #   - Ubuntu: 20.04
 #   - OpenMPI: 4.0.5
-#   - Docker Client: 20.10.8
+#   - Docker Client: 29.10.2 (client only)
 # NVIDIA:
 #   - CUDA: 11.1.1
 #   - cuDNN: 8.0.5
@@ -47,29 +47,25 @@ RUN apt-get update && \
     openssh-client \
     openssh-server \
     pciutils \
+    rsync \
     sudo \
     util-linux \
     vim \
     wget \
-    software-properties-common \
     && \
-    add-apt-repository -y ppa:longsleep/golang-backports && \
-    apt-get update && \
-    apt-get install -y golang-1.24-go=1.24* && \
-    update-alternatives --install /usr/bin/go go /usr/lib/go-1.24/bin/go 100 && \
-    update-alternatives --install /usr/bin/gofmt gofmt /usr/lib/go-1.24/bin/gofmt 100 && \
     apt-get autoremove && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /opt/cmake-3.14.6-Linux-x86_64
 
 ARG NUM_MAKE_JOBS=
 
-# Install Docker
-ENV DOCKER_VERSION=20.10.8
+# Install the Docker CLI client only (go1.27.5).
+ENV DOCKER_VERSION=29.10.2
 RUN cd /tmp && \
-    wget -q https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_VERSION}.tgz -O docker.tgz && \
-    tar --extract --file docker.tgz --strip-components 1 --directory /usr/local/bin/ && \
-    rm docker.tgz
+    wget -q "https://download.docker.com/linux/static/stable/x86_64/docker-cli_${DOCKER_VERSION}.tgz" -O docker-cli.tgz && \
+    echo "dad5400a24569ff4c5e2c37365016d1e77923fbcd28889af17016c5789c529f4  docker-cli.tgz" | sha256sum -c - && \
+    tar --extract --file docker-cli.tgz --strip-components 1 --directory /usr/local/bin/ bin/docker && \
+    rm -f docker-cli.tgz
 
 # Update system config
 RUN mkdir -p /root/.ssh && \
@@ -157,16 +153,12 @@ ADD dockerfile/etc /opt/microsoft/
 WORKDIR ${SB_HOME}
 
 ADD third_party third_party
-# Install Rust temporarily for wandb build (required by megatron_lm target), then remove
-RUN curl https://sh.rustup.rs -sSf | sh -s -- -y && \
-    . /root/.cargo/env && \
-    make -C third_party cuda -o nvbandwidth && \
-    rustup self uninstall -y && \
-    rm -rf /root/.cargo /root/.rustup
+RUN make -C third_party cuda -o nvbandwidth
 
-ADD . .
-RUN python3 -m pip install --upgrade setuptools==65.7 importlib_metadata==6.8.0 && \
+RUN --mount=type=bind,target=/tmp/context \
+    rsync -a --no-owner --no-group --exclude=/third_party /tmp/context/ "${SB_HOME}/" && \
+    python3 -m pip install --upgrade setuptools==65.7 importlib_metadata==6.8.0 && \
     python3 -m pip install --no-cache-dir .[nvworker] && \
     make cppbuild && \
     make postinstall && \
-    rm -rf .git
+    rm -rf .git build superbench.egg-info .eggs

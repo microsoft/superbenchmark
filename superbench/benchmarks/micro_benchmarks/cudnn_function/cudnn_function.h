@@ -23,9 +23,9 @@ template <typename T1, typename T2> class CudnnFunction : public CudnnConfig {
     FilterDescriptorNd<T1> w_desc_;
     ConvolutionDescriptor<T2> conv_desc_;
     TensorDescriptorNd<T1> h_desc_;
-    size_t fwd_workspace_size_;
-    float *fwd_workspace_;
-    T1 *x, *filter, *h;
+    size_t fwd_workspace_size_ = 0;
+    void *fwd_workspace_ = nullptr;
+    T1 *x = nullptr, *filter = nullptr, *h = nullptr;
     const float alpha_ = 1.f;
     const float beta_ = 0.f;
 
@@ -66,6 +66,7 @@ template <typename T1, typename T2> class CudnnFunction : public CudnnConfig {
      */
     virtual ~CudnnFunction() {
         // free context and memory
+        CUDA_SAFE_CALL(cudaFree(fwd_workspace_));
         CUDA_SAFE_CALL(cudaFree(x));
         CUDA_SAFE_CALL(cudaFree(filter));
         CUDA_SAFE_CALL(cudaFree(h));
@@ -96,7 +97,12 @@ template <typename T1, typename T2> void CudnnFunction<T1, T2>::prepare_for_func
     }
     // Set convolution algorithm and workspace size
     this->get_workspace_size();
-    zeros<float>(&fwd_workspace_, std::vector<int>{static_cast<int>(this->fwd_workspace_size_ / sizeof(float)), 1});
+    CUDA_SAFE_CALL(cudaFree(fwd_workspace_));
+    fwd_workspace_ = nullptr;
+    if (this->fwd_workspace_size_ > 0) {
+        CUDA_SAFE_CALL(cudaMalloc(&fwd_workspace_, this->fwd_workspace_size_));
+        CUDA_SAFE_CALL(cudaMemset(fwd_workspace_, 0, this->fwd_workspace_size_));
+    }
 }
 /**
  * @brief Malloc cuda memory and fill in value for data params used in the cudnn function
@@ -143,8 +149,17 @@ template <typename T1, typename T2> void CudnnFunction<T1, T2>::benchmark() {
         iteration_time.emplace_back(i);
     }
 
+    cudnnDataType_t resolved_input_type;
+    cudnnDataType_t resolved_conv_type;
+    get_tensor_type<T1>(resolved_input_type);
+    get_tensor_type<T2>(resolved_conv_type);
+
+    int input_type = static_cast<int>(resolved_input_type);
+    int conv_type = static_cast<int>(resolved_conv_type);
+
     // Output results
     std::cout << "[function config]: " << this->get_function_str() << std::endl;
+    std::cout << "[resolved_types]: inputType=" << input_type << ",convType=" << conv_type << std::endl;
     std::cout << "[raw_data]: ";
     for (int i = 0; i < iteration_time.size(); i++) {
         std::cout << iteration_time[i] << ",";

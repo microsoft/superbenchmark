@@ -4,6 +4,8 @@
 """Device Management Library Utility."""
 
 import numbers
+import subprocess
+import sys
 from typing import Optional
 
 from superbench.common.utils import logger
@@ -22,6 +24,31 @@ elif gpu.vendor == 'amd' or gpu.vendor == 'amd-graphics':
 # heuristic to detect µW and convert.
 _AMDSMI_MICROWATTS_PER_WATT = 1_000_000
 _AMDSMI_MICROWATTS_THRESHOLD = 100_000
+
+# Prints "<major> <minor>" of CUDA device 0 using the driver API, which creates no CUDA context.
+_CUDA_DEVICE_0_CAPABILITY_SCRIPT = """
+import ctypes
+import sys
+
+cuda = ctypes.CDLL('libcuda.so.1')
+cuda.cuInit.argtypes = [ctypes.c_uint]
+cuda.cuDeviceGet.argtypes = [ctypes.POINTER(ctypes.c_int), ctypes.c_int]
+cuda.cuDeviceGetAttribute.argtypes = [ctypes.POINTER(ctypes.c_int), ctypes.c_int, ctypes.c_int]
+device, major, minor = ctypes.c_int(), ctypes.c_int(), ctypes.c_int()
+
+
+def check(name, ret):
+    if ret != 0:
+        sys.exit('{} failed with CUresult {}'.format(name, ret))
+
+
+check('cuInit', cuda.cuInit(0))
+check('cuDeviceGet', cuda.cuDeviceGet(ctypes.byref(device), 0))
+# CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR = 75, CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MINOR = 76
+check('cuDeviceGetAttribute', cuda.cuDeviceGetAttribute(ctypes.byref(major), 75, device))
+check('cuDeviceGetAttribute', cuda.cuDeviceGetAttribute(ctypes.byref(minor), 76, device))
+print(major.value, minor.value)
+"""
 
 
 def _amdsmi_power_to_watts(value):
@@ -53,6 +80,14 @@ class DeviceManager:
 
     def get_device_compute_capability(self):
         """Get the compute capability of device.
+
+        Return:
+            cap (float): the compute capability of device, None means failed to get the data.
+        """
+        return None
+
+    def get_visible_device_compute_capability(self):
+        """Get the compute capability of the first device visible to this process.
 
         Return:
             cap (float): the compute capability of device, None means failed to get the data.
@@ -174,6 +209,33 @@ class NvidiaDeviceManager(DeviceManager):
             logger.warning('Get device compute capability failed: {}'.format(str(err)))
             return None
         return cap
+
+    def get_visible_device_compute_capability(self):
+        """Get the compute capability of CUDA device 0, which honors CUDA_VISIBLE_DEVICES unlike NVML indices.
+
+        The CUDA driver is queried in a child process so that this process does not initialize CUDA.
+
+        Return:
+            cap (float): the compute capability of device, None means failed to get the data.
+        """
+        try:
+            output = subprocess.run(
+                [sys.executable, '-c', _CUDA_DEVICE_0_CAPABILITY_SCRIPT],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                universal_newlines=True,
+                timeout=60,
+                check=True
+            ).stdout.split()
+            major, minor = int(output[0]), int(output[1])
+        except subprocess.CalledProcessError as err:
+            logger.warning('Get visible device compute capability failed: {}'.format(err.stderr.strip()))
+            return None
+        except Exception as err:
+            logger.warning('Get visible device compute capability failed: {}'.format(str(err)))
+            return None
+        # Same format as nvmlDeviceGetCudaComputeCapability() in py3nvml.
+        return major + 0.1 * minor
 
     def get_device_utilization(self, idx):
         """Get the utilization of device.

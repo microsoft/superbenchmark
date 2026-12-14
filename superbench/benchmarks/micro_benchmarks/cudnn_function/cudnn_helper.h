@@ -10,6 +10,7 @@
 #include <iostream>
 #include <memory>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -87,7 +88,7 @@ template <typename T> void get_tensor_type(cudnnDataType_t &type) {
         type = CUDNN_DATA_INT8;
 #endif
     else
-        throw("unknown type in tensorDescriptor");
+        throw std::invalid_argument("unknown type in tensorDescriptor");
 }
 
 /**

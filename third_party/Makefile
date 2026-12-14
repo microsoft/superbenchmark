@@ -38,48 +38,8 @@ sb_micro_path:
 	mkdir -p $(SB_MICRO_PATH)/bin
 	mkdir -p $(SB_MICRO_PATH)/lib
 
-# Build cutlass.
-# for cuda 12.9 and later Build from commit v3.9 (3.9 release commit) for blackwell support
-cuda_cutlass:
-ifeq ($(shell echo $(CUDA_VER)">=12.9" | bc -l), 1)
-	$(eval ARCHS := "100;103")
-ifeq ($(shell echo $(CUDA_VER)">=13.4" | bc -l), 1)
-	$(eval ARCHS := "100;103;107")
-endif
-	if [ -d cutlass ]; then rm -rf cutlass; fi
-	git clone --branch v4.1.0 --depth 1 https://github.com/NVIDIA/cutlass.git && cd cutlass
-else ifeq ($(shell echo $(CUDA_VER)">=12.8" | bc -l), 1)
-	$(eval ARCHS := "90;100")
-	if [ -d cutlass ]; then rm -rf cutlass; fi
-	git clone --branch v3.9.2 --depth 1 https://github.com/NVIDIA/cutlass.git && cd cutlass
-else ifeq ($(shell echo $(CUDA_VER)">=11.8" | bc -l), 1)
-	$(eval ARCHS := "70;75;80;86;89;90")
-else
-	$(eval ARCHS := "70;75;80;86")
-endif
-
-ifneq (,$(wildcard cutlass/CMakeLists.txt))
-	cmake -DCMAKE_INSTALL_BINDIR=$(SB_MICRO_PATH)/bin \
-		-DCMAKE_INSTALL_LIBDIR=$(SB_MICRO_PATH)/lib \
-		-DCMAKE_BUILD_TYPE=Release \
-		-DCUTLASS_NVCC_ARCHS=$(ARCHS) \
-		-DCUTLASS_ENABLE_EXAMPLES=OFF \
-		-DCUTLASS_ENABLE_TESTS=OFF \
-		-S ./cutlass \
-		-B ./cutlass/build \
-		-DCUTLASS_LIBRARY_KERNELS="cutlass_simt_dgemm_128x128_8x2_*,\
-cutlass_simt_sgemm_128x128_8x2_*,\
-cutlass_simt_hgemm_256x128_8x2_*,\
-cutlass_tensorop_h884gemm_256x128_32x2_*,\
-cutlass_tensorop_d884gemm_128x128_16x3_*,\
-cutlass_tensorop_tf32_s1688gemm_tf32_256x128_16x3_*,\
-cutlass_tensorop_bf16_s16816gemm_bf16_256x128_32x3_*,\
-cutlass_tensorop_h16816gemm_256x128_32x3_*,\
-cutlass_tensorop_s8_i16832gemm_s8_256x128_64x3_*,\
-cutlass_tensorop_s4_i16864gemm_s4_256x128_128x3_*"
-	cmake --build ./cutlass/build -j $(shell nproc --ignore=2) --target install
-	rm -rf ./cutlass/build
-endif
+# Build cutlass — configuration lives in cutlass.mk.
+include cutlass.mk
 
 # Build cuda-samples/Samples/bandwidthTest.
 # cuda-samples is released together with CUDA, they have the exact same version. Like v10.0, v11.1 and so on.
@@ -196,9 +156,11 @@ rocm_hipblaslt: sb_micro_path
 # Build hipBusBandwidth.
 # HIP is released with rocm, like rocm-4.2.0 and so on.
 # The version we use is the released tag which is consistent with the rocm version in the environment or docker.
-
+# Inject <cassert> include: newer clang (ROCm >= 7) rejects use of assert() without it.
 rocm_bandwidthTest: sb_micro_path
 	git clone -b ${ROCM_VER} https://github.com/ROCm-Developer-Tools/HIP.git
+	grep -q '<cassert>' ./HIP/samples/1_Utils/hipBusBandwidth/hipBusBandwidth.cpp || \
+		sed -i '1i #include <cassert>' ./HIP/samples/1_Utils/hipBusBandwidth/hipBusBandwidth.cpp
 	cd ./HIP/samples/1_Utils/hipBusBandwidth/ && mkdir -p build && cd build && cmake .. && make
 	cp -v ./HIP/samples/1_Utils/hipBusBandwidth/build/hipBusBandwidth $(SB_MICRO_PATH)/bin/
 
@@ -342,8 +304,21 @@ endif
 
 # Build nvbandwidth.
 nvbandwidth: sb_micro_path
+ifeq ($(shell printf '%s\n' "13.5" "$(CUDA_VER)" | sort -V | head -n1),13.5)
+	if [ -d nvbandwidth ]; then rm -rf nvbandwidth; fi
+	git clone --branch v0.11.0 --depth 1 https://github.com/NVIDIA/nvbandwidth.git && \
+		test "$$(git -C nvbandwidth rev-parse HEAD)" = "201eaf7f25eda954d08a7c4fed9d8325e3c32ddf"
+	cd ./nvbandwidth && \
+		git apply ../nvbandwidth-0.11.0.patch && \
+		cp ../nvbandwidth_testcases_0.11.0.h ./testcases_patched.h && \
+		cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMULTINODE=OFF \
+			-DCMAKE_CUDA_ARCHITECTURES="100;103;107" && \
+		cmake --build build --parallel $(NUM_MAKE_JOBS)
+	cp -v ./nvbandwidth/build/nvbandwidth $(SB_MICRO_PATH)/bin
+else
 	cd ./nvbandwidth && git apply ../nvbandwidth.patch && cp ../nvbandwidth_testcases_patched.h ./testcases_patched.h && cmake . && make && cd ..
 	cp -v ./nvbandwidth/nvbandwidth $(SB_MICRO_PATH)/bin
+endif
 
 # Build nvbench
 cuda_nvbench: sb_micro_path

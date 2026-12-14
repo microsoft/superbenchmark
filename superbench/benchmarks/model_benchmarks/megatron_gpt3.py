@@ -5,6 +5,7 @@
 
 import json
 import os
+import shlex
 import statistics
 import numpy as np
 import requests
@@ -217,7 +218,7 @@ class MegatronGPT(ModelBenchmark):
             '--hostfile', type=str, default=None, help='Hostfile to run the mutli-node benchmark.'
         )
         self._parser.add_argument('--deepspeed', action='store_true', help='Use deepspeed.')
-        self._parser.add_argument('--extra', type=str, default=None, help='Extra options for Megatron.')
+        self._parser.add_argument('--extra', type=shlex.split, default=None, help='Extra options for Megatron.')
         self._parser.add_argument(
             '--model',
             type=str,
@@ -540,6 +541,8 @@ class MegatronGPT(ModelBenchmark):
         else:
             command = f'torchrun {self._distributed_args} {script_path} {megatron_options} {self._data_options}'
 
+        if self._args.extra:
+            command += ' ' + ' '.join(map(shlex.quote, self._args.extra))
         return command
 
     def _train_step(self, precision):    # noqa: E501

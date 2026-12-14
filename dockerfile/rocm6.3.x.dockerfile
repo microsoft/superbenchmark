@@ -17,7 +17,7 @@ FROM ${BASE_IMAGE}
 #   - rocm-cmake: 0.14.0.60304-76
 #   - amd-smi: 25.1.0+8dc45db
 # Added by this Dockerfile:
-#   - Docker Client: 27.5.1
+#   - Docker Client: 29.10.2 (client only)
 #   - mlc: v3.13
 #   - OFED: 24.10-1.1.4.0 LTS
 
@@ -66,12 +66,13 @@ RUN apt-get update && \
     && \
     rm -rf /tmp/*
 
-# Install Docker
-ENV DOCKER_VERSION=27.5.1
+# Install the Docker CLI client only (go1.27.5).
+ENV DOCKER_VERSION=29.10.2
 RUN cd /tmp && \
-    wget -q https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_VERSION}.tgz -O docker.tgz && \
-    tar --extract --file docker.tgz --strip-components 1 --directory /usr/local/bin/ && \
-    rm docker.tgz
+    wget -q "https://download.docker.com/linux/static/stable/x86_64/docker-cli_${DOCKER_VERSION}.tgz" -O docker-cli.tgz && \
+    echo "dad5400a24569ff4c5e2c37365016d1e77923fbcd28889af17016c5789c529f4  docker-cli.tgz" | sha256sum -c - && \
+    tar --extract --file docker-cli.tgz --strip-components 1 --directory /usr/local/bin/ bin/docker && \
+    rm -f docker-cli.tgz
 
 # Update system config
 RUN mkdir -p /root/.ssh && \
@@ -140,10 +141,11 @@ ADD third_party third_party
 
 RUN make RCCL_HOME=/opt/rocm ROCBLAS_BRANCH=release-staging/rocm-rel-6.3 HIPBLASLT_BRANCH=release-staging/rocm-rel-6.3 ROCM_VER=rocm-5.5.0 -C third_party rocm -o cpu_hpl -o cpu_stream -o megatron_lm -o rocm_megatron_lm
 
-ADD . .
 ENV USE_HIP_DATATYPE=1
 ENV USE_HIPBLAS_COMPUTETYPE=1
-RUN python3 -m pip install --no-build-isolation .[amdworker]  && \
-    CXX=/opt/rocm/bin/hipcc make cppbuild  && \
+RUN --mount=type=bind,target=/tmp/context \
+    rsync -a --no-owner --no-group --exclude=/third_party /tmp/context/ "${SB_HOME}/" && \
+    python3 -m pip install --no-build-isolation .[amdworker] && \
+    CXX=/opt/rocm/bin/hipcc make cppbuild && \
     make postinstall && \
-    rm -rf .git
+    rm -rf .git build superbench.egg-info .eggs

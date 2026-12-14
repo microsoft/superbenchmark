@@ -57,7 +57,7 @@ void cudnn_handle_free(cudnnHandle_t *cudnn_handle) { CHECK_CUDNN_ERROR(cudnnDes
  * @param  random_seed      the random seed to generate random data
  */
 template <typename T> void rand(T **input, std::vector<int> dims_, int random_seed) {
-    throw "unsupported rand data type";
+    throw std::invalid_argument("unsupported rand data type");
 }
 template <> void rand(float **input, std::vector<int> dims_, int random_seed) {
     int size = std::accumulate(dims_.begin(), dims_.end(), 1, std::multiplies<int>());
@@ -77,10 +77,11 @@ template <> void rand(half **input, std::vector<int> dims_, int random_seed) {
     CUDA_SAFE_CALL(cudaMalloc((void **)input, sizeof(half) * size));
     half *host_input;
     CUDA_SAFE_CALL(cudaMallocHost(&host_input, sizeof(half) * size));
+    srand(random_seed);
     for (int i = 0; i < size; i++) {
         host_input[i] = __float2half((float)std::rand() / (float)(RAND_MAX));
     }
-    CUDA_SAFE_CALL(cudaMemcpy(host_input, *input, sizeof(half) * size, cudaMemcpyHostToDevice));
+    CUDA_SAFE_CALL(cudaMemcpy(*input, host_input, sizeof(half) * size, cudaMemcpyHostToDevice));
     CUDA_SAFE_CALL(cudaFreeHost(host_input));
 }
 } // namespace cudnn_test
