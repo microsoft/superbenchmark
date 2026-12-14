@@ -29,6 +29,8 @@ including the following categories:
   * squeezenet: squeezenet1_0, squeezenet1_1
   * others: alexnet, googlenet, inception_v3
 
+For CNN benchmarks, `--num_classes` (default `1000`) sets both the classifier output size and the generated label range.
+
 For inference, supported percentiles include
 50<sup>th</sup>, 90<sup>th</sup>, 95<sup>th</sup>, 99<sup>th</sup>, and 99.9<sup>th</sup>.
 
