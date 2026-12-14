@@ -6,10 +6,10 @@ FROM ${BASE_IMAGE}
 LABEL maintainer="SuperBench"
 
 ARG DEBIAN_FRONTEND=noninteractive
-ARG DOCKER_VERSION=29.6.2
 ARG NUM_MAKE_JOBS=16
 
-ENV MPI_HOME=/usr/local/mpi
+ENV MPI_HOME=/usr/local/mpi \
+    DOCKER_VERSION=29.10.2
 
 SHELL ["/bin/bash", "-e", "-o", "pipefail", "-c"]
 
@@ -75,9 +75,11 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 # SuperBench uses only the Docker client, against a host or remote daemon.
-RUN curl -fsSL "https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_VERSION}.tgz" -o /tmp/docker.tgz && \
-    tar --extract --file /tmp/docker.tgz --strip-components 1 --directory /usr/local/bin/ docker/docker && \
-    rm /tmp/docker.tgz
+RUN cd /tmp && \
+    curl -fsSL "https://download.docker.com/linux/static/stable/x86_64/docker-cli_${DOCKER_VERSION}.tgz" -o docker-cli.tgz && \
+    printf '%s\n' 'dad5400a24569ff4c5e2c37365016d1e77923fbcd28889af17016c5789c529f4  docker-cli.tgz' | sha256sum -c - && \
+    tar --extract --file docker-cli.tgz --strip-components 1 --directory /usr/local/bin/ bin/docker && \
+    rm -f docker-cli.tgz
 
 # Configure SSH and file descriptor limits for benchmark workers.
 RUN mkdir -p /root/.ssh /var/run/sshd && \
