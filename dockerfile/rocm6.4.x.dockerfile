@@ -152,14 +152,16 @@ RUN cd /tmp && \
 
 # Install RCCL
 RUN cd /opt/ && \
-    git clone -b release/rocm-rel-6.4 https://github.com/ROCmSoftwarePlatform/rccl.git && \
+    git clone --depth 1 -b release/rocm-rel-6.4 https://github.com/ROCmSoftwarePlatform/rccl.git && \
     cd rccl && \
     mkdir build && \
     cd build && \
     CXX=/opt/rocm/bin/hipcc cmake -DHIP_COMPILER=clang -DCMAKE_BUILD_TYPE=Release -DCMAKE_VERBOSE_MAKEFILE=1 \
     -DCMAKE_PREFIX_PATH="${ROCM_PATH}/hsa;${ROCM_PATH}/hip;${ROCM_PATH}/share/rocm/cmake/;${ROCM_PATH}" \
     .. && \
-    make -j${NUM_MAKE_JOBS}
+    make -j${NUM_MAKE_JOBS} && \
+    find /opt/rccl/build -type f \( -name '*.o' -o -name '*.d' \) -delete && \
+    rm -rf /opt/rccl/.git /opt/rccl/build/CMakeFiles /opt/rccl/build/hipify
 
 # Install AMD SMI Python Library
 RUN apt install amd-smi-lib -y && \
@@ -203,7 +205,7 @@ RUN pip install "joblib>=1.4.2" && \
     joblib_parallel_py=$(python3 -c 'import joblib, pathlib; print(pathlib.Path(joblib.__file__).resolve().parent / "parallel.py")') && \
     sed -i 's/timeout_control_job = next(iter(self\._jobs_set), None)/timeout_control_job = next(iter(set(self._jobs_set)), None)/' "${joblib_parallel_py}"
 RUN cd third_party && \
-    git clone -b release-staging/rocm-rel-6.4 https://github.com/ROCmSoftwarePlatform/hipBLASLt.git && \
+    git clone --depth 1 -b release-staging/rocm-rel-6.4 https://github.com/ROCmSoftwarePlatform/hipBLASLt.git && \
     sed -i 's/host-x86_64-unknown-linux,/host-x86_64-unknown-linux-gnu,/' \
         hipBLASLt/tensilelite/Tensile/BuildCommands/SharedCommands.py && \
     find hipBLASLt/tensilelite -type f -name '*.py' -exec sed -i -E \
@@ -217,9 +219,11 @@ RUN cd third_party && \
         gfx942) set -- "$@" --logic-yaml-filter "aquavanjaram/gfx942/**/*" ;; \
     esac && \
     cd hipBLASLt && "$@" && \
-    cp -v build/release/clients/staging/hipblaslt-bench /opt/superbench/bin/
-RUN cp -r /opt/superbench/third_party/hipBLASLt/build/release/hipblaslt-install/lib/*  /opt/rocm/lib/ && \
-    cp -r /opt/superbench/third_party/hipBLASLt/build/release/hipblaslt-install/include/*  /opt/rocm/include/
+    cp -v build/release/clients/staging/hipblaslt-bench /opt/superbench/bin/ && \
+    cp -r build/release/hipblaslt-install/lib/* /opt/rocm/lib/ && \
+    cp -r build/release/hipblaslt-install/include/* /opt/rocm/include/ && \
+    cd /opt/superbench/third_party && \
+    rm -rf hipBLASLt
 RUN cd third_party/Megatron/Megatron-DeepSpeed && \
     git apply ../megatron_deepspeed_rocm6.patch
 
@@ -240,8 +244,10 @@ RUN transformer_engine_architectures=$(printf '%s' "${AMDGPU_TARGETS}" | tr -s '
     NVTE_FUSED_ATTN_CK=0 \
     NVTE_FUSED_ATTN_AOTRITON="${nvte_fused_attn_aotriton}" \
     NVTE_ROCM_ARCH="${transformer_engine_architectures}" \
-    python3 setup.py install
-RUN python3 -c "import transformer_engine.pytorch; print('TE installed successfully')"
+    python3 setup.py install && \
+    cd /opt/superbench && \
+    rm -rf /opt/superbench/TransformerEngine && \
+    python3 -c "import transformer_engine.pytorch; print('TE installed successfully')"
 
 ENV USE_HIP_DATATYPE=1
 ENV USE_HIPBLAS_COMPUTETYPE=1
