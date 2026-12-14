@@ -3,12 +3,47 @@
 
 """Tests for hipblaslt-bench benchmark."""
 
+import shlex
 import unittest
 from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from tests.helper.testcase import BenchmarkTestCase
 from superbench.benchmarks import BenchmarkRegistry, BenchmarkType, ReturnCode, Platform
+from superbench.benchmarks.micro_benchmarks import hipblaslt_function
 from superbench.benchmarks.result import BenchmarkResult
+
+_MXFP4_PARAMETERS = '--in_types mxfp4 --shapes 130,128,512 --transA T --transB N --initialization maf2_0'
+# Real hipblaslt-bench 100500 (ROCm 10.3) program_options.hpp --help lines on MI455X (gfx1250).
+_MXFP4_HELP_OPTIONS = (
+    '--initialization <value>           Initialize matrix data.Options: rand_int, trig_float, hpl(floating), '
+    'special, zero, norm_dist, uniform_01, integer_exact, fp16_accumulator_probe, maf1_0, maf2_0, '
+    'maf2_0_unit_scale  (Default value is: hpl)',
+    '--scaleA <value>                   Apply scale for A buffer. 0 = None, 1 = scalar, 2 = vector, '
+    '3 = B32E8, 4 = B16E8, 5 = B32E4M3, 6 = B16E4M3, 7 = B32E5M3, 8 = B16E5M3  (Default value is: 0)',
+    '--scaleB <value>                   Apply scale for B buffer. 0 = None, 1 = scalar, 2 = vector, '
+    '3 = B32E8, 4 = B16E8, 5 = B32E4M3, 6 = B16E4M3, 7 = B32E5M3, 8 = B16E5M3  (Default value is: 0)',
+)
+# Captured 44-column ArgumentModel CSV and solution/kernel lines from MI455X (gfx1250, hipBLASLt 100500) 130x128x512 TN.
+_REAL_MXFP4_OUTPUT = (
+    'hipBLASLt version: 100500\n'
+    'hipBLASLt git version: 58e374283\n'
+    'Query device success: there are 1 devices. (Target device ID is 0)\n'
+    'Device ID 0 : AMD Radeon Graphics gfx1250 (PCI Chip ID: (not available))\n'
+    'with 463.9 GB memory, max. SCLK 2400 MHz, max. MCLK 1900 MHz, compute capability 12.5\n'
+    'maxGridDimX 2147483647, sharedMemPerBlock 327.7 KB, maxThreadsPerBlock 1024, warpSize 32\n'
+    '\n'
+    'Is supported 1 / Total solutions: 1\n'
+    '[0]:transA,transB,grouped_gemm,batch_count,m,n,k,alpha,lda,stride_a,beta,ldb,stride_b,ldc,stride_c,'
+    'ldd,stride_d,a_type,b_type,c_type,d_type,compute_type,scaleA,scaleB,scaleC,scaleD,amaxD,swizzle_a,'
+    'swizzle_b,activation_type,bias_vector,bias_type,aux_type,rotating_buffer,flush,use_gpu_timer,'
+    'hipblaslt-Gflops,hipblaslt-GB/s,us,CPU-Gflops,CPU-us,norm_error,atol,rtol\n'
+    '    T,N,0,1,130,128,512,1,512,66560,0,512,65536,130,16640,130,16640,f4_r,f4_r,f32_r,f32_r,f32_r,'
+    '3,3,0,0,0,0,0,none,0,bf16_r,f32_r,0,0,1,3554.03,41.797,4.79438,22.8716,745,9.92628e-08,1e-06,0.0001\n'
+    '    --Solution index: 11121\n'
+    '    --Solution name:  Cijk_Alik_Bljk_F4SS_MXAE8B32_MXBE8B32_BH_Bias_HA_S_SAB_SAV_UserArgs_MT16x64x512_MI16x16x1\n'
+    '    --kernel name:    Cijk_Alik_Bljk_F4SS_MXAE8B32_MXBE8B32_BH_Bias_HA_S_SAB_SAV_UserArgs_MT16x64x512_ISA1250\n'
+)
 
 
 class HipblasLtBenchmarkTestCase(BenchmarkTestCase, unittest.TestCase):
@@ -25,6 +60,42 @@ class HipblasLtBenchmarkTestCase(BenchmarkTestCase, unittest.TestCase):
         """Get Benchmark."""
         (benchmark_cls, _) = BenchmarkRegistry._BenchmarkRegistry__select_benchmark(self.benchmark_name, Platform.ROCM)
         return benchmark_cls(self.benchmark_name, parameters='')
+
+    def preprocess_mxfp4(
+        self, parameters=_MXFP4_PARAMETERS, arch='gfx1250:sramecc+:xnack-', help_result=None, device_error=None
+    ):
+        """Preprocess with ROCm device and client capability information."""
+        if help_result is None:
+            help_result = SimpleNamespace(returncode=0, stdout='\n'.join(_MXFP4_HELP_OPTIONS))
+        benchmark = hipblaslt_function.HipBlasLtBenchmark(self.benchmark_name, parameters=parameters)
+        properties = Mock(return_value=SimpleNamespace(gcnArchName=arch), side_effect=device_error)
+        cuda = SimpleNamespace(get_device_properties=properties)
+        with patch.object(hipblaslt_function, 'torch', SimpleNamespace(cuda=cuda)), \
+                patch.object(hipblaslt_function, 'run_command', return_value=help_result):
+            result = benchmark._preprocess()
+        return benchmark, result
+
+    def make_mxfp4_result_benchmark(self, max_norm_error=None):
+        """Make a fresh result collector for 130x128x512 without probing a device or client."""
+        benchmark = hipblaslt_function.HipBlasLtBenchmark(self.benchmark_name)
+        benchmark._args = SimpleNamespace(log_raw_data=False, mxfp4_max_norm_error=max_norm_error)
+        benchmark._result = BenchmarkResult(self.benchmark_name, BenchmarkType.MICRO, ReturnCode.SUCCESS, run_count=1)
+        benchmark._shapes_to_run = [(130, 128, 512, 0, 'mxfp4')]
+        benchmark._precision_in_commands = ['mxfp4']
+        return benchmark
+
+    @staticmethod
+    def mxfp4_output(overrides=None, drop_column=None):
+        """Mutate the 44-column ArgumentModel fixture for negative and boundary checks."""
+        lines = _REAL_MXFP4_OUTPUT.splitlines()
+        hdr = next(i for i, line in enumerate(lines) if line.startswith('[0]:'))
+        row = dict(zip(lines[hdr][4:].split(','), lines[hdr + 1].strip().split(',')))
+        row.update(overrides or {})
+        if drop_column:
+            del row[drop_column]
+        lines[hdr] = '[0]:' + ','.join(row)
+        lines[hdr + 1] = '    ' + ','.join(row.values())
+        return '\n'.join(lines) + '\n'
 
     def test_hipblaslt_gemm_cls(self):
         """Test hipblaslt-bench benchmark class."""
@@ -79,6 +150,122 @@ class HipblasLtBenchmarkTestCase(BenchmarkTestCase, unittest.TestCase):
                         self.assertIn(cmd(_t, 0, _m, _n, _k), benchmark._commands)
                     for _k in [8, 12, 16, 20, 24, 28, 32]:
                         self.assertIn(cmd(_t, 0, _m, _n, _k), benchmark._commands)
+
+    def test_mxfp4_command_generation(self):
+        """Check MXFP4 command options and standalone boolean flags."""
+        benchmark, result = self.preprocess_mxfp4()
+        self.assertTrue(result)
+        self.assertEqual(
+            [shlex.split(cmd) for cmd in benchmark._commands], [
+                [
+                    benchmark._HipBlasLtBenchmark__bin_path, '-m', '130', '-n', '128', '-k', '512', '-j', '20', '-i',
+                    '50', '--a_type', 'f4_r', '--b_type', 'f4_r', '--c_type', 'f32_r', '--d_type', 'f32_r',
+                    '--compute_type', 'f32_r', '--scaleA', '3', '--scaleB', '3', '--alpha', '1', '--beta', '0',
+                    '--algo_method', 'heuristic', '--requested_solution', '1', '--verify', '--use_gpu_timer',
+                    '--print_kernel_info', '--transA', 'T', '--transB', 'N', '--initialization', 'maf2_0'
+                ]
+            ]
+        )
+
+    def test_mxfp4_invalid_arguments(self):
+        """Reject mixed instances, unsupported layouts/initializers, invalid shapes, or bad bounds."""
+        valid = _MXFP4_PARAMETERS
+        invalid = [
+            '--in_types fp16 mxfp4 --shapes 130,128,512 --transA T --transB N --initialization hpl',
+            '--in_types fp16 --mxfp4_max_norm_error 0.01',
+            valid.replace('--transA T', '--transA N'),
+            valid.replace('--initialization maf2_0', '--initialization rand_int'),
+            valid.replace('130,128,512', '130,128,513'),
+            valid + ' --batch 1',
+            valid + ' --mxfp4_max_norm_error 0',
+        ]
+        for parameters in invalid:
+            with self.subTest(parameters=parameters):
+                benchmark, result = self.preprocess_mxfp4(parameters)
+                self.assertFalse(result)
+                self.assertEqual(benchmark.return_code, ReturnCode.INVALID_ARGUMENT)
+                self.assertEqual(benchmark._commands, [])
+
+    def test_mxfp4_device_and_client_checks(self):
+        """Verify GPU architecture preflight and client --help probing."""
+        benchmark, result = self.preprocess_mxfp4(arch='gfx942')
+        self.assertFalse(result)
+        self.assertEqual(benchmark.return_code, ReturnCode.MICROBENCHMARK_UNSUPPORTED_ARCHITECTURE)
+
+        benchmark, result = self.preprocess_mxfp4(device_error=AssertionError('Invalid device id'))
+        self.assertFalse(result)
+        self.assertEqual(benchmark.return_code, ReturnCode.MICROBENCHMARK_DEVICE_GETTING_FAILURE)
+
+        help_text = '\n'.join(_MXFP4_HELP_OPTIONS)
+        for help_result, expected_rc in [
+            (
+                SimpleNamespace(returncode=0, stdout=help_text.replace('3 = B32E8', '3 = block', 1)),
+                ReturnCode.INVALID_ARGUMENT,
+            ),
+            (SimpleNamespace(returncode=0, stdout=help_text.replace('maf2_0,', '')), ReturnCode.INVALID_ARGUMENT),
+            (
+                SimpleNamespace(returncode=1, stdout='Cannot load hipBLASLt'),
+                ReturnCode.MICROBENCHMARK_EXECUTION_FAILURE,
+            ),
+        ]:
+            with self.subTest(help_result=help_result):
+                bm, ok = self.preprocess_mxfp4(help_result=help_result)
+                self.assertFalse(ok)
+                self.assertEqual(bm.return_code, expected_rc)
+
+    def test_mxfp4_result_parsing(self):
+        """Parse captured 44-column ArgumentModel CSV output and norm bounds."""
+        for limit, output, expected_norm in (
+            (None, _REAL_MXFP4_OUTPUT, 9.92628e-08),
+            (0.5, self.mxfp4_output({'norm_error': '0.35'}), 0.35),
+        ):
+            with self.subTest(limit=limit):
+                benchmark = self.make_mxfp4_result_benchmark(max_norm_error=limit)
+                self.assertTrue(benchmark._process_raw_result(0, output))
+                self.assertAlmostEqual(benchmark.result['mxfp4_1_130_128_512_flops'][0], 3.55403)
+                self.assertEqual(benchmark.result['mxfp4_1_130_128_512_time'], [4.79438])
+                self.assertEqual(benchmark.result['mxfp4_1_130_128_512_norm_error'], [expected_norm])
+                self.assertEqual(benchmark.result['mxfp4_1_130_128_512_correctness'], [1])
+                self.assertEqual(benchmark.return_code, ReturnCode.SUCCESS)
+
+    def test_mxfp4_result_failures(self):
+        """Distinguish numerical verification failures (correctness=0) from malformed CSV output."""
+        for output, extra_args, expected_norm in [
+            (self.mxfp4_output({'norm_error': '0.3'}), '', 0.3),
+            (_REAL_MXFP4_OUTPUT, ' --mxfp4_max_norm_error 1e-8', 9.92628e-08),
+            (self.mxfp4_output({'atol': 'failed'}), '', 9.92628e-08),
+        ]:
+            with self.subTest(extra_args=extra_args, expected_norm=expected_norm):
+                bm, ok = self.preprocess_mxfp4(_MXFP4_PARAMETERS + extra_args)
+                self.assertTrue(ok)
+                completed = SimpleNamespace(returncode=0, stdout=output)
+                with patch('superbench.benchmarks.micro_benchmarks.micro_base.run_command', return_value=completed), \
+                        patch.object(hipblaslt_function.logger, 'error') as err_mock:
+                    self.assertFalse(bm._benchmark())
+                self.assertEqual(bm.return_code, ReturnCode.MICROBENCHMARK_RESULT_PARSING_FAILURE)
+                self.assertEqual(bm.result['mxfp4_1_130_128_512_correctness'], [0])
+                self.assertEqual(bm.result['mxfp4_1_130_128_512_norm_error'], [expected_norm])
+                self.assertNotIn('mxfp4_1_130_128_512_flops', bm.result)
+                self.assertNotIn('mxfp4_1_130_128_512_time', bm.result)
+                self.assertEqual(bm.raw_data['raw_output_0'], [output])
+                self.assertIn('MXFP4 verification failed', err_mock.call_args[0][0])
+
+        malformed = [
+            self.mxfp4_output({'scaleA': '0'}),
+            self.mxfp4_output({'hipblaslt-Gflops': '10.0'}),
+            self.mxfp4_output({'us': '0'}),
+            self.mxfp4_output({'norm_error': 'nan'}),
+            self.mxfp4_output({'atol': '-1'}),
+            self.mxfp4_output(drop_column='norm_error'),
+            _REAL_MXFP4_OUTPUT.replace('--kernel name:', '--kernel:'),
+            _REAL_MXFP4_OUTPUT + _REAL_MXFP4_OUTPUT,
+        ]
+        for raw_output in malformed:
+            with self.subTest(raw_output=raw_output):
+                benchmark = self.make_mxfp4_result_benchmark()
+                self.assertFalse(benchmark._process_raw_result(0, raw_output))
+                self.assertEqual(benchmark.return_code, ReturnCode.MICROBENCHMARK_RESULT_PARSING_FAILURE)
+                self.assertEqual(set(benchmark.result), {'return_code'})
 
     def test_hipblaslt_gemm_result_parsing(self):
         """Test hipblaslt-bench benchmark result parsing."""
