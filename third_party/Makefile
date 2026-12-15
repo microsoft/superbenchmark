@@ -67,6 +67,7 @@ else
 	cd ./$(TEST_PATH) && make clean && make SMS=$(ARCHS)
 	cp -v ./$(TEST_PATH)/bandwidthTest $(SB_MICRO_PATH)/bin/
 endif
+	rm -rf ./cuda-samples
 endif
 
 # Build nccl-tests.
@@ -85,7 +86,8 @@ ifeq ($(shell echo $(CUDA_VER)">=13.4" | bc -l), 1)
 else
 	cd ./nccl-tests && make MPI=1 MPI_HOME=$(MPI_HOME) -j
 endif
-	cp -v -r ./nccl-tests/build/* $(SB_MICRO_PATH)/bin/
+	cp -v ./nccl-tests/build/*_perf $(SB_MICRO_PATH)/bin/
+	rm -rf ./nccl-tests/build
 endif
 
 # Build perftest.
@@ -125,7 +127,8 @@ ifneq ($(strip $(AMDGPU_TARGETS)),)
 else
 	cd ./rccl-tests && make MPI=1 MPI_HOME=$(MPI_HOME) -j
 endif
-	cp -v -r ./rccl-tests/build/* $(SB_MICRO_PATH)/bin/
+	cp -v ./rccl-tests/build/*_perf $(SB_MICRO_PATH)/bin/
+	rm -rf ./rccl-tests/build
 endif
 
 # Build rocblas-bench.
@@ -133,12 +136,13 @@ endif
 # The version we use is the released tag which is consistent with the rocm version in the environment or docker.
 # Since it takes several hours to build, avoid to build again if rocblas-bench exsists.
 rocm_rocblas: sb_micro_path
-	@if [ ! -e $(SB_MICRO_PATH)/bin/rocblas-bench ] && [ -z `which rocblas-bench` ]; then \
-		if [ -d rocBLAS ]; then rm -rf rocBLAS; fi; \
-		git clone -b ${ROCBLAS_BRANCH} https://github.com/ROCmSoftwarePlatform/rocBLAS.git ./rocBLAS; \
-		sed -i 's|#include "gemm.hpp"|#include "Tensile/gemm.hpp"|' rocBLAS/clients/benchmarks/../../library/src/blas3/rocblas_trtri.hpp; \
-		cd ./rocBLAS && ./install.sh --dependencies --clients-only; \
-		cp -v $(SB_MICRO_PATH)/third_party/rocBLAS/build/release/clients/staging/rocblas-bench $(SB_MICRO_PATH)/bin/; \
+	@if [ ! -e $(SB_MICRO_PATH)/bin/rocblas-bench ] && ! command -v rocblas-bench >/dev/null 2>&1; then \
+		rm -rf ./rocBLAS && \
+		git clone --depth 1 -b ${ROCBLAS_BRANCH} https://github.com/ROCmSoftwarePlatform/rocBLAS.git ./rocBLAS && \
+		sed -i 's|#include "gemm.hpp"|#include "Tensile/gemm.hpp"|' rocBLAS/clients/benchmarks/../../library/src/blas3/rocblas_trtri.hpp && \
+		(cd ./rocBLAS && ./install.sh --dependencies --clients-only) && \
+		cp -v ./rocBLAS/build/release/clients/staging/rocblas-bench $(SB_MICRO_PATH)/bin/ && \
+		rm -rf ./rocBLAS; \
 	fi
 
 # Build hipblaslt-bench.
@@ -158,11 +162,13 @@ rocm_hipblaslt: sb_micro_path
 # The version we use is the released tag which is consistent with the rocm version in the environment or docker.
 # Inject <cassert> include: newer clang (ROCm >= 7) rejects use of assert() without it.
 rocm_bandwidthTest: sb_micro_path
-	git clone -b ${ROCM_VER} https://github.com/ROCm-Developer-Tools/HIP.git
+	if [ -d HIP ]; then rm -rf HIP; fi
+	git clone --depth 1 -b ${ROCM_VER} https://github.com/ROCm-Developer-Tools/HIP.git
 	grep -q '<cassert>' ./HIP/samples/1_Utils/hipBusBandwidth/hipBusBandwidth.cpp || \
 		sed -i '1i #include <cassert>' ./HIP/samples/1_Utils/hipBusBandwidth/hipBusBandwidth.cpp
 	cd ./HIP/samples/1_Utils/hipBusBandwidth/ && mkdir -p build && cd build && cmake .. && make
 	cp -v ./HIP/samples/1_Utils/hipBusBandwidth/build/hipBusBandwidth $(SB_MICRO_PATH)/bin/
+	rm -rf ./HIP
 
 # Build GPCNET from commit c56fd9.
 # HPC-X 2.50+ removed hpcx-init.sh; if the script exists, source it for mpicc.
@@ -227,8 +233,12 @@ megatron_lm:
 megatron_deepspeed:
 	cd Megatron && \
 	apt install -y python3-mpi4py && \
-	python -m pip install --no-cache-dir -r requirements.txt && \
-	python -m pip install DeepSpeed
+	torch_constraint=$$(mktemp) && \
+	python -m pip list --format=freeze | grep -Ei '^torch==' > "$$torch_constraint" && \
+	if grep -Eq '^torch==1\.' "$$torch_constraint"; then deepspeed_spec='DeepSpeed<0.16.6'; else deepspeed_spec='DeepSpeed'; fi && \
+	python -m pip install --no-cache-dir -c "$$torch_constraint" -r requirements.txt && \
+	python -m pip install --no-cache-dir -c "$$torch_constraint" "$$deepspeed_spec" && \
+	rm -f "$$torch_constraint"
 
 rocm_megatron_lm:
 	cd Megatron && mkdir -p rocm && cd rocm && \
@@ -281,25 +291,33 @@ else
 	$(eval ARCHS := 70 75 80 86")
 endif
 	$(eval NVCC_GENCODE := "$(foreach arch, $(ARCHS), $(NVCC_GENCODE) -gencode=arch=compute_$(arch),code=sm_$(arch))")
-ifneq (,$(wildcard msccl/executor/msccl-executor-nccl/Makefile))
-	cd ./msccl/executor/msccl-executor-nccl && \
-	make -j ${NUM_MAKE_JOBS} src.build NVCC_GENCODE=$(NVCC_GENCODE) && \
-	cd ../../..
-	mkdir -p $(SB_MICRO_PATH)/lib/msccl-executor-nccl && \
-	cp -r -v ./msccl/executor/msccl-executor-nccl/build/* $(SB_MICRO_PATH)/lib/msccl-executor-nccl/
-endif
-ifneq (,$(wildcard msccl/scheduler/msccl-scheduler/Makefile))
-	cd ./msccl/scheduler/msccl-scheduler && \
-	CXX=nvcc BIN_HOME=$(SB_MICRO_PATH)/lib/msccl-executor-nccl SRC_HOME=../../../msccl/executor/msccl-executor-nccl make -j ${NUM_MAKE_JOBS} && \
-	cd ../../..
-	mkdir -p $(SB_MICRO_PATH)/lib/msccl-scheduler && \
-	cp -r -v ./msccl/scheduler/msccl-scheduler/build/* $(SB_MICRO_PATH)/lib/msccl-scheduler/
-endif
-ifneq (,$(wildcard msccl/tests/msccl-tests-nccl/Makefile))
-	cd ./msccl/tests/msccl-tests-nccl && \
-	make MPI=1 MPI_HOME=$(MPI_HOME) NCCL_HOME=$(SB_MICRO_PATH)/lib/msccl-executor-nccl NVCC_GENCODE=$(NVCC_GENCODE) -j ${NUM_MAKE_JOBS} && cd ../../..
-	mkdir -p $(SB_MICRO_PATH)/bin/msccl-tests-nccl && \
-	cp -r -v ./msccl/tests/msccl-tests-nccl/build/* $(SB_MICRO_PATH)/bin/msccl-tests-nccl/
+	if [ -f msccl/executor/msccl-executor-nccl/Makefile ]; then \
+		cd ./msccl/executor/msccl-executor-nccl && \
+		make -j ${NUM_MAKE_JOBS} src.build NVCC_GENCODE=$(NVCC_GENCODE) && \
+		cd ../../.. && \
+		mkdir -p $(SB_MICRO_PATH)/lib/msccl-executor-nccl && \
+		cp -a -v ./msccl/executor/msccl-executor-nccl/build/include ./msccl/executor/msccl-executor-nccl/build/lib $(SB_MICRO_PATH)/lib/msccl-executor-nccl/; \
+	fi
+	if [ -f msccl/scheduler/msccl-scheduler/Makefile ]; then \
+		cd ./msccl/scheduler/msccl-scheduler && \
+		CXX=nvcc BIN_HOME=$(SB_MICRO_PATH)/lib/msccl-executor-nccl SRC_HOME=../../../msccl/executor/msccl-executor-nccl make -j ${NUM_MAKE_JOBS} && \
+		cd ../../.. && \
+		mkdir -p $(SB_MICRO_PATH)/lib/msccl-scheduler && \
+		cp -a -v ./msccl/scheduler/msccl-scheduler/build/* $(SB_MICRO_PATH)/lib/msccl-scheduler/; \
+	fi
+	if [ -f msccl/tests/msccl-tests-nccl/Makefile ]; then \
+		cd ./msccl/tests/msccl-tests-nccl && \
+		make MPI=1 MPI_HOME=$(MPI_HOME) NCCL_HOME=$(SB_MICRO_PATH)/lib/msccl-executor-nccl NVCC_GENCODE=$(NVCC_GENCODE) -j ${NUM_MAKE_JOBS} && \
+		cd ../../.. && \
+		mkdir -p $(SB_MICRO_PATH)/bin/msccl-tests-nccl && \
+		cp -v ./msccl/tests/msccl-tests-nccl/build/*_perf $(SB_MICRO_PATH)/bin/msccl-tests-nccl/; \
+	fi
+ifeq ($(shell echo $(CUDA_VER)">=12.8" | bc -l), 1)
+	rm -rf ./msccl
+else
+	rm -rf ./msccl/executor/msccl-executor-nccl/build \
+		./msccl/scheduler/msccl-scheduler/build \
+		./msccl/tests/msccl-tests-nccl/build
 endif
 
 # Build nvbandwidth.
@@ -315,6 +333,7 @@ ifeq ($(shell printf '%s\n' "13.5" "$(CUDA_VER)" | sort -V | head -n1),13.5)
 			-DCMAKE_CUDA_ARCHITECTURES="100;103;107" && \
 		cmake --build build --parallel $(NUM_MAKE_JOBS)
 	cp -v ./nvbandwidth/build/nvbandwidth $(SB_MICRO_PATH)/bin
+	rm -rf ./nvbandwidth
 else
 	cd ./nvbandwidth && git apply ../nvbandwidth.patch && cp ../nvbandwidth_testcases_patched.h ./testcases_patched.h && cmake . && make && cd ..
 	cp -v ./nvbandwidth/nvbandwidth $(SB_MICRO_PATH)/bin
@@ -352,4 +371,6 @@ endif
 	-DCMAKE_BUILD_TYPE=Release					\
 	.. &&										 \
 	make -j $(NUM_MAKE_JOBS) &&				   \
-	make install
+	make install &&							   \
+	cd ../.. &&								   \
+	rm -rf ./nvbench/build
