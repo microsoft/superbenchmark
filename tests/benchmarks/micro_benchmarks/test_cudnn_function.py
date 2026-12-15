@@ -177,3 +177,22 @@ def test_cudnn_function_data_types():
     benchmark = BenchmarkRegistry.launch_benchmark(context)
     assert benchmark.return_code == ReturnCode.MICROBENCHMARK_RESULT_PARSING_FAILURE
     assert 'Error: invalid input function name: cudnnConvolutionInvalid' in benchmark.raw_data['raw_output_0'][0]
+
+
+@decorator.cuda_test
+def test_cudnn_function_cuda_graph():
+    """Test cudnn-function opt-in CUDA Graph execution."""
+    context = BenchmarkRegistry.create_benchmark_context(
+        'cudnn-function',
+        platform=Platform.CUDA,
+        parameters='--num_warmup 2 --num_steps 2 --num_in_step 10 --enable_cuda_graph'
+    )
+    benchmark = BenchmarkRegistry.launch_benchmark(context)
+    assert benchmark.return_code == ReturnCode.SUCCESS
+
+    timings = {metric: values for metric, values in benchmark.result.items() if metric.endswith('_time')}
+    assert len(timings) == 18
+    for metric, values in timings.items():
+        assert len(values) == 1 and 0 < values[0] < math.inf, metric
+        assert len(benchmark.raw_data[metric][0]) == benchmark._args.num_steps, metric
+    assert str(benchmark.raw_data).count('[cuda_graph]: 1') == 18
