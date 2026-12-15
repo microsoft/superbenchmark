@@ -160,6 +160,7 @@ WORKDIR ${SB_HOME}
 
 ADD third_party third_party
 RUN make -C third_party cuda
+RUN make -C third_party deepseek_v2_lite
 
 RUN --mount=type=bind,target=/tmp/context \
     rsync -a --no-owner --no-group --exclude=/third_party /tmp/context/ "${SB_HOME}/" && \
