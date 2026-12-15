@@ -5,7 +5,6 @@
 
 import os
 import statistics
-import sys
 import tempfile
 import time
 from pathlib import Path
@@ -33,7 +32,7 @@ class DeepSeekV2LiteInference(Benchmark):
         """Configure one separately timed checkpoint and generation profile."""
         super().add_parser_arguments()
         self._parser.set_defaults(duration=3300)
-        self._parser.add_argument('--runtime_python', type=str, default=sys.executable)
+        self._parser.add_argument('--runtime_python', type=str, default='/opt/vllm/bin/python')
         self._parser.add_argument('--reference_python', type=str, default='/opt/deepseek-reference/bin/python')
         self._parser.add_argument(
             '--cache_root',

@@ -226,7 +226,7 @@ only on one H100 80GB GPU. The FP32 reference needs an 80GB-class GPU.
 
 #### Usage
 
-Run the [inference profile](../../../superbench/config/deepseek-v2-lite-inference.yaml) as its own
+Run the [inference profile](https://github.com/microsoft/superbenchmark/blob/main/superbench/config/deepseek-v2-lite-inference.yaml) as its own
 benchmark entry with one local process (`proc_num: 1`) in the SuperBench CUDA 13.0 image. Its build runs
 `make -C third_party deepseek_v2_lite`, which installs vLLM 0.31.0 in `/opt/vllm` (`runtime_python`) and
 the official-code reference in `/opt/deepseek-reference` (`reference_python`). Both stay outside the
