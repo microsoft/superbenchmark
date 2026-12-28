@@ -331,6 +331,14 @@ class IBBenchmark(MicroBenchmarkWithInvoke):
         if not super()._preprocess():
             return False
 
+        # perftest requires CUDA DMA-BUF whenever Data Direct is enabled.
+        if self._args.use_data_direct and not self._args.use_cuda_dmabuf:
+            self._result.set_return_code(ReturnCode.INVALID_ARGUMENT)
+            logger.error(
+                'Invalid argument - benchmark: {}, --use_data_direct requires --use_cuda_dmabuf.'.format(self._name)
+            )
+            return False
+
         # Generate and check config
         if not self.__prepare_config():
             return False
