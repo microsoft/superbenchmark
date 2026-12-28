@@ -59,6 +59,21 @@ class IBBenchmark(MicroBenchmarkWithInvoke):
             help='The GPU device, e.g., 0, $LOCAL_RANK, $((LOCAL_RANK/2)), etc.',
         )
         self._parser.add_argument(
+            '--use_cuda_dmabuf',
+            action='store_true',
+            default=False,
+            help='Register GPU memory for perftest with the CUDA dma-buf API (perftest --use_cuda_dmabuf) '
+            'instead of nv_peer_mem/nvidia-peermem. Needed for GPUDirect RDMA when nvidia-peermem is not '
+            'loaded, e.g. with the open-source NVIDIA GPU kernel modules. Only used with --gpu_dev on nvidia.',
+        )
+        self._parser.add_argument(
+            '--use_data_direct',
+            action='store_true',
+            default=False,
+            help='Use NVIDIA ConnectX-8 Data Direct for GPUDirect RDMA (perftest --use_data_direct); '
+            'requires --use_cuda_dmabuf. Only used with --gpu_dev on nvidia.',
+        )
+        self._parser.add_argument(
             '--numa_dev',
             type=str,
             default=None,
@@ -282,6 +297,10 @@ class IBBenchmark(MicroBenchmarkWithInvoke):
             gpu = GPU()
             if gpu.vendor == 'nvidia':
                 gpu_dev = f'--use_cuda={self._args.gpu_dev}'
+                if self._args.use_cuda_dmabuf:
+                    gpu_dev += ' --use_cuda_dmabuf'
+                if self._args.use_data_direct:
+                    gpu_dev += ' --use_data_direct'
             elif gpu.vendor == 'amd':
                 gpu_dev = f'--use_rocm={self._args.gpu_dev}'
             else:
