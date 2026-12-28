@@ -621,6 +621,12 @@ Measure the InfiniBand performance under multi nodes' traffic pattern.
 
 The direction between client and server can be 'cpu-to-cpu'/'gpu-to-gpu'/'gpu-to-cpu'/'cpu-to-gpu'.
 
+For a GPU direction, `--gpu_dev` enables GPUDirect RDMA via perftest's `--use_cuda`/`--use_rocm`. On NVIDIA GPUs,
+add `--use_cuda_dmabuf` when `nvidia-peermem` is not loaded, e.g. with the open-source NVIDIA GPU kernel
+modules; add `--use_data_direct` as well on ConnectX-8 to use Data Direct (requires `--use_cuda_dmabuf`).
+Without the right flag for the platform, perftest can fail to initialize the GPU context and report `-1`
+for every measurement while the benchmark itself still exits successfully.
+
 The traffic pattern is defined in a config file, which is pre-defined for one-to-many, many-to-one and all-to-all patterns.
 Each row in the config is one round, and all pairs of nodes in a row run ib command simultaneously.
 
